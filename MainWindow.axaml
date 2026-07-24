@@ -3,9 +3,9 @@
         xmlns:views="using:TimeCalc.Views"
         x:Class="TimeCalc.MainWindow"
         Title="TimeCalc"
-        Width="480" SizeToContent="Height"
+        SizeToContent="Height,Width"
         CanResize="False">
-    <TabControl Margin="5">
+    <TabControl Margin="10">
         <TabItem Header="Calc">
             <views:TimeCalcView />
         </TabItem>
