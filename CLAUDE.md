@@ -16,7 +16,7 @@ The .NET 10 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 ## Architecture
 
 - `Program.cs` — Avalonia entry point (`BuildAvaloniaApp().StartWithClassicDesktopLifetime`).
-- `App.axaml(.cs)` — application bootstrap (FluentTheme), sets `MainWindow`.
+- `App.axaml(.cs)` — application bootstrap (Semi.Avalonia theme, `xmlns:semi="https://irihi.tech/semi"`), sets `MainWindow`.
 - `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours/minutes; the Start button doubles as the countdown display. When expired, `AlertSound.Play()` loops every 10 s until the user presses Stop (cancellation via `CancellationTokenSource`, not UI state).
