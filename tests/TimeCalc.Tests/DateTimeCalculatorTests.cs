@@ -96,6 +96,27 @@ public class DateTimeCalculatorTests
             DateTimeCalculator.AddDuration(Start, null, "~5"));
     }
 
+    [Fact]
+    public void TruncateToMinute_removes_seconds_and_ticks()
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 10, 59, 0),
+            DateTimeCalculator.TruncateToMinute(new DateTime(2026, 12, 1, 10, 59, 59, 999).AddTicks(9999)));
+
+    [Fact]
+    public void TruncateToMinute_keeps_a_full_minute()
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 10, 59, 0),
+            DateTimeCalculator.TruncateToMinute(new DateTime(2026, 12, 1, 10, 59, 0)));
+
+    [Theory]
+    [InlineData(DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    public void TruncateToMinute_keeps_the_kind(DateTimeKind kind)
+        => Assert.Equal(
+            kind,
+            DateTimeCalculator.TruncateToMinute(new DateTime(2026, 12, 1, 10, 59, 30, kind)).Kind);
+
     public static TheoryData<DateTime, int, int> Differences => new()
     {
         { new DateTime(2026, 12, 1, 10, 0, 45), 0, 0 },
