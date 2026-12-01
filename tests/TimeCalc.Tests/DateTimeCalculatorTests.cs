@@ -62,10 +62,8 @@ public class DateTimeCalculatorTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("1.5")]
-    [InlineData("abc")]
-    [InlineData("2147483648")]
-    public void AddDuration_ignores_invalid_hours_but_adds_the_minutes(string? hours)
+    [InlineData("   ")]
+    public void AddDuration_counts_empty_hours_as_zero(string? hours)
         => Assert.Equal(
             new DateTime(2026, 12, 1, 10, 5, 45),
             AddDuration(Start, hours, "5"));
@@ -73,13 +71,27 @@ public class DateTimeCalculatorTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("1.5")]
-    [InlineData("abc")]
-    [InlineData("2147483648")]
-    public void AddDuration_ignores_invalid_minutes_but_adds_the_hours(string? minutes)
+    [InlineData("   ")]
+    public void AddDuration_counts_empty_minutes_as_zero(string? minutes)
         => Assert.Equal(
             new DateTime(2026, 12, 1, 15, 0, 45),
             AddDuration(Start, "5", minutes));
+
+    [Theory]
+    [InlineData("abc", "5")]
+    [InlineData("5x", "5")]
+    [InlineData("1.5", "5")]
+    [InlineData("1,5", "5")]
+    [InlineData("1 000", "5")]
+    [InlineData("-", "5")]
+    [InlineData("5", "abc")]
+    [InlineData("5", "5x")]
+    [InlineData("5", "1.5")]
+    [InlineData("5", "1,5")]
+    [InlineData("5", "1 000")]
+    [InlineData("5", "-")]
+    public void AddDuration_returns_null_for_text_that_is_not_a_whole_number(string hours, string minutes)
+        => Assert.Null(AddDuration(Start, hours, minutes));
 
     [Theory]
     [InlineData(" 5 ", 15)]
@@ -129,14 +141,39 @@ public class DateTimeCalculatorTests
     [InlineData("512409558", null)]
     [InlineData("-512409558", null)]
     [InlineData("100000000", null)]
+    [InlineData("2147483648", null)]
+    [InlineData("-2147483649", null)]
+    [InlineData(null, "2147483648")]
+    [InlineData(null, "-2147483649")]
+    [InlineData("9999999999", null)]
+    [InlineData("-9999999999", null)]
+    [InlineData(null, "9999999999")]
+    [InlineData(null, "-9999999999")]
     public void AddDuration_returns_null_for_very_large_values(string? hours, string? minutes)
         => Assert.Null(AddDuration(Start, hours, minutes));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-")]
+    public void AddDuration_returns_null_for_numbers_with_1000_digits(string sign)
+    {
+        var number = sign + new string('9', 1000);
+
+        Assert.Null(AddDuration(Start, number, null));
+        Assert.Null(AddDuration(Start, null, number));
+    }
 
     [Fact]
     public void AddDuration_checks_only_the_sum_of_hours_and_minutes()
         => Assert.Equal(
             new DateTime(2099, 12, 31, 23, 30, 0),
             AddDuration(new DateTime(2099, 12, 31, 23, 0, 0), "1", "-30"));
+
+    [Fact]
+    public void AddDuration_checks_only_the_sum_of_very_long_numbers()
+        => Assert.Equal(
+            Start,
+            AddDuration(Start, "9999999999999999999999", "-599999999999999999999940"));
 
     [Fact]
     public void AddDuration_uses_the_negative_sign_of_the_current_culture()
@@ -151,6 +188,7 @@ public class DateTimeCalculatorTests
         Assert.Equal(
             new DateTime(2026, 12, 1, 9, 55, 45),
             AddDuration(Start, null, "~5"));
+        Assert.Null(AddDuration(Start, "-5", null));
     }
 
     [Fact]

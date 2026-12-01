@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+
 namespace TimeCalc;
 
 internal static class DateTimeCalculator
@@ -11,18 +14,15 @@ internal static class DateTimeCalculator
     public static DateTime? AddDuration(
         DateTime start, string? hours, string? minutes, DateTime min, DateTime max)
     {
-        var totalMinutes = 0L;
+        if (!TryParseWholeNumber(hours, out var parsedHours) || !TryParseWholeNumber(minutes, out var parsedMinutes))
+            return null;
 
-        if (int.TryParse(hours, out var parsedHours))
-            totalMinutes += parsedHours * 60L;
-
-        if (int.TryParse(minutes, out var parsedMinutes))
-            totalMinutes += parsedMinutes;
+        var totalMinutes = parsedHours * 60 + parsedMinutes;
 
         if (totalMinutes < WholeMinutes(min - start) || totalMinutes > WholeMinutes(max - start))
             return null;
 
-        return start + TimeSpan.FromMinutes(totalMinutes);
+        return start + TimeSpan.FromMinutes((long)totalMinutes);
     }
 
     public static DateTime TruncateToMinute(DateTime value)
@@ -32,6 +32,14 @@ internal static class DateTimeCalculator
     {
         var diff = end - start;
         return ((int)Math.Abs(diff.TotalHours), Math.Abs(diff.Minutes));
+    }
+
+    private static bool TryParseWholeNumber(string? text, out BigInteger number)
+    {
+        number = BigInteger.Zero;
+
+        return string.IsNullOrWhiteSpace(text)
+            || BigInteger.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out number);
     }
 
     private static long WholeMinutes(TimeSpan value) => value.Ticks / TimeSpan.TicksPerMinute;

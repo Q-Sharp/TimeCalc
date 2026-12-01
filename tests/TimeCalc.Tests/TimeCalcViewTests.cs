@@ -87,17 +87,20 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         Assert.Equal((0L, 0L), result);
     }
 
-    [Fact]
-    public async Task Duration_out_of_range_does_not_change_the_end()
+    [Theory]
+    [InlineData("100000000")]
+    [InlineData("2147483648")]
+    [InlineData("5x")]
+    public async Task Invalid_duration_does_not_change_the_end(string hours)
     {
         var end = await RunInView(view =>
         {
-            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
-            Act(() => view.tbHours.Text = "100000000");
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(15, 0, 0));
+            Act(() => view.tbHours.Text = hours);
             return ReadEnd(view);
         });
 
-        Assert.Equal(new DateTime(2026, 12, 1, 12, 0, 0), end);
+        Assert.Equal(new DateTime(2026, 12, 1, 15, 0, 0), end);
     }
 
     [Fact]
@@ -115,22 +118,24 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         Assert.Equal((new DateTime(2099, 12, 31, 10, 0, 0), false), result);
     }
 
-    [Fact]
-    public async Task Error_is_visible_after_a_duration_out_of_range()
+    [Theory]
+    [InlineData("100000000")]
+    [InlineData("5x")]
+    public async Task Error_is_visible_after_an_invalid_duration(string hours)
     {
         var result = await RunInView(view =>
         {
             SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
             var visibleBefore = view.lblDurationError.IsVisible;
-            Act(() => view.tbHours.Text = "100000000");
+            Act(() => view.tbHours.Text = hours);
             return (visibleBefore, view.lblDurationError.IsVisible, view.lblDurationError.Text);
         });
 
-        Assert.Equal((false, true, "Duration out of range"), result);
+        Assert.Equal((false, true, "Invalid duration"), result);
     }
 
     [Fact]
-    public async Task Error_stays_visible_after_a_second_duration_out_of_range()
+    public async Task Error_stays_visible_after_a_second_invalid_duration()
         => Assert.True(await IsErrorVisibleAfter(view => view.tbHours.Text = "200000000"));
 
     [Fact]

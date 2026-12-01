@@ -44,7 +44,7 @@ The paths in this section start at `src/TimeCalc/`.
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
 - The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
 - `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
-- `DateTimeCalculator.AddDuration` returns `null` if the result is outside the range of the date picker. The view then shows `Duration out of range`. Calc keeps its last end time, and the timer does not start.
+- `DateTimeCalculator.AddDuration` counts empty text as 0. It returns `null` if different text is not a whole number. It also returns `null` if the result is outside the range of the date picker. The view then shows `Invalid duration`. Calc keeps its last end time, and the timer does not start.
 - `AlertSound.cs` plays the alarm sound one time. `SelectCommands` returns the players and their files in sequence. The first player that is successful ends the sequence. If no player is successful, there is no sound. After a cancellation, `PlayFirstAsync` kills the player process and does not start a different player. Its tests start only `sleep`, or `ping` on Windows.
   - Windows: PowerShell plays `chimes.wav`. Both have a full path in the Windows directory.
   - macOS: `afplay` plays `Glass.aiff`.
