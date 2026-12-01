@@ -176,8 +176,8 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         => fixture.Session.Dispatch<T>(() =>
         {
             var view = new TimeCalcView();
-            view.dpResultDate.MinYear = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            view.dpResultDate.MaxYear = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero);
+            view.dpResultDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
+            view.dpResultDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
             var window = new Window { Content = view };
 
             try
