@@ -8,6 +8,7 @@ namespace TimeCalc.Views;
 public partial class TimerView : UserControl
 {
     private readonly TimeProvider _timeProvider;
+    private readonly Func<CancellationToken, Task> _playAlarm;
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _startUpdateTimer;
     private bool _startFollowsClock = true;
@@ -15,13 +16,16 @@ public partial class TimerView : UserControl
     private DateTime _timerEnd;
     private CancellationTokenSource? _alarm;
 
-    public TimerView() : this(TimeProvider.System)
+    internal bool IsRunning => _timer.IsEnabled || _alarm is not null;
+
+    public TimerView() : this(TimeProvider.System, _ => Task.Run(AlertSound.Play, CancellationToken.None))
     {
     }
 
-    internal TimerView(TimeProvider timeProvider)
+    internal TimerView(TimeProvider timeProvider, Func<CancellationToken, Task> playAlarm)
     {
         _timeProvider = timeProvider;
+        _playAlarm = playAlarm;
         InitializeComponent();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -57,7 +61,7 @@ public partial class TimerView : UserControl
 
     private void UpdateStart()
     {
-        if (!_startFollowsClock || _timer.IsEnabled || _alarm is not null)
+        if (!_startFollowsClock || IsRunning)
             return;
 
         var now = DateTimeCalculator.TruncateToMinute(_timeProvider.GetLocalNow().DateTime);
@@ -70,7 +74,7 @@ public partial class TimerView : UserControl
 
     private void btnStart_Click(object? sender, RoutedEventArgs e)
     {
-        if (_timer.IsEnabled || _alarm is not null)
+        if (IsRunning)
             StopTimer();
         else
             StartTimer();
@@ -122,10 +126,10 @@ public partial class TimerView : UserControl
         {
             while (!cts.IsCancellationRequested)
             {
-                AlertSound.Play();
+                await _playAlarm(cts.Token);
                 try
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(10), cts.Token);
+                    await Task.Delay(TimeSpan.FromSeconds(10), _timeProvider, cts.Token);
                 }
                 catch (TaskCanceledException)
                 {
