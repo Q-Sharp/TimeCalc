@@ -4,16 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TimeCalc is a small cross-platform Avalonia desktop app (`net10.0`, single project, no tests). It provides two tools in a tabbed window: a date/time difference calculator and a countdown timer. It was ported from WinForms (git history before mid-2026) and runs on Linux, Windows, and macOS.
+TimeCalc is a small Avalonia desktop app for `net11.0`. It runs on Linux, Windows and macOS. Its window has two tabs. One tab calculates the difference between two dates and times. The other tab is a countdown timer. Before mid-2026, the app used WinForms (see the Git history).
 
-## Build & Run
+`TimeCalc.slnx` contains two projects:
 
-The .NET 10 SDK on this machine comes from Homebrew and is NOT on PATH in non-interactive shells — use the full path:
+- `src/TimeCalc/` is the app.
+- `tests/TimeCalc.Tests/` contains unit tests and headless UI tests. They use xUnit v3 on Microsoft.Testing.Platform.
 
-- Build: `/home/linuxbrew/.linuxbrew/bin/dotnet build`
-- Run: `/home/linuxbrew/.linuxbrew/bin/dotnet run`
+## Build, Run, Test & Publish
+
+The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-interactive shells. Use the full path. Run each command from the root of the repository:
+
+- Build: `/home/linuxbrew/.linuxbrew/bin/dotnet build TimeCalc.slnx`
+- Run: `/home/linuxbrew/.linuxbrew/bin/dotnet run --project src/TimeCalc/TimeCalc.csproj`
+- Test: `/home/linuxbrew/.linuxbrew/bin/dotnet test --solution TimeCalc.slnx`
+- Publish for `linux-x64`: `/home/linuxbrew/.linuxbrew/bin/dotnet publish src/TimeCalc/TimeCalc.csproj -c Release`
+- Publish for `win-x64`: Add `-r win-x64` to the publish command.
 
 ## Architecture
+
+The paths in this section start at `src/TimeCalc/`.
 
 - `Program.cs` — Avalonia entry point (`BuildAvaloniaApp().StartWithClassicDesktopLifetime`).
 - `App.axaml(.cs)` — application bootstrap (Semi.Avalonia theme, `xmlns:semi="https://irihi.tech/semi"`), sets `MainWindow`.
@@ -21,7 +31,8 @@ The .NET 10 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours/minutes; the Start button doubles as the countdown display. When expired, `AlertSound.Play()` loops every 10 s until the user presses Stop (cancellation via `CancellationTokenSource`, not UI state).
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
-- `TimeCalcView` uses a `_lock` flag to prevent re-entrancy, since the `Init`/`Result` property setters themselves update the DatePicker/TimePicker controls and would otherwise re-trigger the change handlers.
+- The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_lock` is `true`, and the view ignores the picker events.
+- `TextChanged` events occur later, so `_lock` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
 - `AlertSound.cs` — platform-dependent alarm playback: PowerShell + `chimes.wav` on Windows, `afplay` on macOS, `paplay`/`pw-play`/`aplay` with freedesktop system sounds on Linux; silently no-ops if nothing is available.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
 

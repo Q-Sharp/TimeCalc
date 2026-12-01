@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../TimeCalc.csproj" />
+    <ProjectReference Include="../../src/TimeCalc/TimeCalc.csproj" />
   </ItemGroup>
 
 </Project>
