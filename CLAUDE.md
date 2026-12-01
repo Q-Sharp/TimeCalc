@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TimeCalc is a small Avalonia desktop app for `net11.0`. It runs on Linux, Windows and macOS. Its window has two tabs. One tab calculates the difference between two dates and times. The other tab is a countdown timer. Before mid-2026, the app used WinForms (see the Git history).
+TimeCalc is a small Avalonia desktop app for `net11.0`. It has code for Linux, Windows and macOS, but only Linux is tested on this computer. `README.md` describes the functions and the limits. Its window has two tabs. One tab calculates the difference between two dates and times. The other tab is a countdown timer. Before mid-2026, the app used WinForms (see the Git history).
 
 `TimeCalc.slnx` contains two projects:
 
@@ -20,6 +20,9 @@ The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - Test: `/home/linuxbrew/.linuxbrew/bin/dotnet test --solution TimeCalc.slnx`
 - Publish for `linux-x64`: `/home/linuxbrew/.linuxbrew/bin/dotnet publish src/TimeCalc/TimeCalc.csproj -c Release`
 - Publish for `win-x64`: Add `-r win-x64` to the publish command.
+- Check the code style: `/home/linuxbrew/.linuxbrew/bin/dotnet format TimeCalc.slnx --verify-no-changes`. The build does not find each style fault.
+
+`.github/workflows/ci.yml` runs these checks on GitHub. It publishes the app, but it does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
 
 ## Architecture
 
@@ -28,8 +31,9 @@ The paths in this section start at `src/TimeCalc/`.
 - `Program.cs` — Avalonia entry point (`BuildAvaloniaApp().StartWithClassicDesktopLifetime`).
 - `App.axaml(.cs)` — application bootstrap (Semi.Avalonia theme, `xmlns:semi="https://irihi.tech/semi"`), sets `MainWindow`.
 - `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
-  - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
+  - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time. It uses local clock times and full minutes.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
+    - The start follows the clock until the user changes it. While the countdown or the alarm operates, the clock does not change the start. `_updatingStart` shows that the view, and not the user, changes the pickers.
     - The view calculates the end and the remaining time in UTC. Thus, a change to summer time or winter time does not change the duration. If the system clock changes, the remaining time also changes.
     - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset of winter time. If this time occurs two times, the timer uses the second time (winter time).
     - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
@@ -44,6 +48,15 @@ The paths in this section start at `src/TimeCalc/`.
   - macOS: `afplay` plays `Glass.aiff`.
   - Linux: `paplay` and `pw-play` use each sound file that exists. `aplay` is last and uses only the `.wav` file, because it can play an `.oga` file as noise.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
+- `Assets/TimeCalc.svg` is the source of `Assets/TimeCalc.ico`. The executable and the main window use the `.ico` file.
+
+## Tests
+
+- Unit tests are the default. Use a headless UI test only for a fault in the interaction between controls.
+- All headless UI tests are in one xUnit collection and use one `HeadlessUnitTestSession`. Parallel sessions fail, because they share the global dispatcher.
+- Stop the session with `DisposeAsync`. `Dispose` can block the test process.
+- An asynchronous `Dispatch` lambda must return a value. If it does not, a failed assertion can stay hidden. Put the assertions after the `Dispatch` call.
+- Use `TestClock` for the time and `SilentAlarm` for the alarm.
 
 ## Technical Decisions
 
