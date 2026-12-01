@@ -29,7 +29,9 @@ The paths in this section start at `src/TimeCalc/`.
 - `App.axaml(.cs)` — application bootstrap (Semi.Avalonia theme, `xmlns:semi="https://irihi.tech/semi"`), sets `MainWindow`.
 - `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
-  - `TimerView` (tab "Timer") — countdown from a start time plus hours/minutes; the Start button doubles as the countdown display. When expired, `AlertSound.Play()` loops every 10 s until the user presses Stop (cancellation via `CancellationTokenSource`, not UI state).
+  - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
+    - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
+    - The internal constructor gets the clock and the function that plays the sound. The app uses `AlertSound`. Each test must use a silent function, because no test can play a sound.
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
 - The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
 - `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.

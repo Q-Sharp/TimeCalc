@@ -88,7 +88,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         return fixture.Session.Dispatch<T>(async () =>
         {
             var clock = new TestClock(now);
-            var view = new TimerView(clock);
+            var view = new TimerView(clock, _ => Task.CompletedTask);
             var timer = new TimerDriver(view, clock, cancellationToken);
             var window = new Window { Content = view };
 
@@ -99,7 +99,7 @@ public class TimerViewTests(HeadlessFixture fixture)
             }
             finally
             {
-                if (timer.IsStarted)
+                if (view.IsRunning)
                     timer.ClickStartButton();
 
                 window.Close();
@@ -111,7 +111,6 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         public TimerView View => view;
         public TestClock Clock => clock;
-        public bool IsStarted { get; private set; }
 
         public DateTime ReadStart()
             => view.dpInitDate.SelectedDate!.Value.Date + view.tpInitTime.SelectedTime!.Value;
@@ -123,11 +122,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         }
 
         public void ClickStartButton()
-            => Act(() =>
-            {
-                view.btnStart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                IsStarted = !IsStarted;
-            });
+            => Act(() => view.btnStart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
 
         public async Task<string?> StartThirtyMinutes()
         {
