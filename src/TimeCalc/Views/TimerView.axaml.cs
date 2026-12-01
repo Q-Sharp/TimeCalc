@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -130,32 +131,36 @@ public partial class TimerView : UserControl
         {
             _timer.Stop();
             btnStart.Content = "Stop";
-            StartAlarm();
+            _ = RunAlarmAsync();
             return;
         }
 
         btnStart.Content = Countdown.Format(timeLeft);
     }
 
-    private void StartAlarm()
+    private async Task RunAlarmAsync()
     {
-        var cts = new CancellationTokenSource();
-        _alarm = cts;
+        using var alarm = new CancellationTokenSource();
+        var cancellationToken = alarm.Token;
+        _alarm = alarm;
 
-        Task.Run(async () =>
+        while (!cancellationToken.IsCancellationRequested)
         {
-            while (!cts.IsCancellationRequested)
+            try
             {
-                await _playAlarm(cts.Token);
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(10), _timeProvider, cts.Token);
-                }
-                catch (TaskCanceledException)
-                {
-                    break;
-                }
+                await Task.Run(() => _playAlarm(cancellationToken), cancellationToken);
             }
-        });
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError($"The alarm sound failed: {exception}");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(10), _timeProvider, cancellationToken)
+                .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        }
     }
 }

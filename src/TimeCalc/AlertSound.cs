@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -19,18 +20,12 @@ internal static class AlertSound
         : OperatingSystem.IsMacOS() ? OSPlatform.OSX
         : OSPlatform.Linux;
 
-    public static async Task PlayAsync(CancellationToken cancellationToken)
+    public static Task PlayAsync(CancellationToken cancellationToken)
     {
-        try
-        {
-            var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            var commands = SelectCommands(CurrentPlatform, windowsDirectory, File.Exists);
+        var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var commands = SelectCommands(CurrentPlatform, windowsDirectory, File.Exists);
 
-            await PlayFirstAsync(commands, StartPlayer, cancellationToken);
-        }
-        catch
-        {
-        }
+        return PlayFirstAsync(commands, StartPlayer, cancellationToken);
     }
 
     internal static async Task PlayFirstAsync(
@@ -39,8 +34,15 @@ internal static class AlertSound
         CancellationToken cancellationToken)
     {
         foreach (var (player, file) in commands)
-            if (await TryPlayAsync(player, file, startPlayer))
+        {
+            if (cancellationToken.IsCancellationRequested)
                 return;
+
+            using var process = TryStart(player, file, startPlayer);
+
+            if (process is not null && await WaitForSuccessAsync(process, cancellationToken))
+                return;
+        }
     }
 
     internal static IReadOnlyList<(string Player, string File)> SelectCommands(
@@ -84,22 +86,30 @@ internal static class AlertSound
     private static Process? StartPlayer(string player, string file)
         => Process.Start(CreateStartInfo(CurrentPlatform, player, file));
 
-    private static async Task<bool> TryPlayAsync(
-        string player, string file, Func<string, string, Process?> startPlayer)
+    private static Process? TryStart(string player, string file, Func<string, string, Process?> startPlayer)
     {
         try
         {
-            using var process = startPlayer(player, file);
-
-            if (process is null)
-                return false;
-
-            await process.WaitForExitAsync(CancellationToken.None);
-            return process.ExitCode == 0;
+            return startPlayer(player, file);
         }
-        catch
+        catch (Win32Exception)
         {
-            return false;
+            return null;
         }
+    }
+
+    private static async Task<bool> WaitForSuccessAsync(Process process, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill();
+            await process.WaitForExitAsync(CancellationToken.None);
+        }
+
+        return process.ExitCode == 0;
     }
 }
