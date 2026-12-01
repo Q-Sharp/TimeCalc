@@ -6,15 +6,21 @@ namespace TimeCalc.Views;
 
 public partial class TimerView : UserControl
 {
+    private readonly TimeProvider _timeProvider;
     private readonly DispatcherTimer _timer;
     private DateTime _timerEnd;
     private CancellationTokenSource? _alarm;
 
-    public TimerView()
+    public TimerView() : this(TimeProvider.System)
     {
+    }
+
+    internal TimerView(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
         InitializeComponent();
 
-        var now = DateTime.Now;
+        var now = _timeProvider.GetLocalNow().DateTime;
         dpInitDate.SelectedDate = new DateTimeOffset(now.Date);
         tpInitTime.SelectedTime = now.TimeOfDay;
 
@@ -33,7 +39,7 @@ public partial class TimerView : UserControl
     private void StartTimer()
     {
         var start = DateTimeCalculator.Compose(
-            dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, DateTime.Today);
+            dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, _timeProvider.GetLocalNow().Date);
 
         _timerEnd = DateTimeCalculator.AddDuration(start, tbHours.Text, tbMinutes.Text);
 
@@ -50,7 +56,7 @@ public partial class TimerView : UserControl
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
-        var timeLeft = _timerEnd - DateTime.Now;
+        var timeLeft = _timerEnd - _timeProvider.GetLocalNow().DateTime;
 
         if (Countdown.IsExpired(timeLeft))
         {
