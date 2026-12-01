@@ -6,6 +6,8 @@ namespace TimeCalc;
 
 internal static class AlertSound
 {
+    private const string Aplay = "/usr/bin/aplay";
+
     private static readonly string[] LinuxSounds =
     {
         "/usr/share/sounds/freedesktop/stereo/complete.oga",
@@ -13,7 +15,7 @@ internal static class AlertSound
         "/usr/share/sounds/alsa/Front_Center.wav",
     };
 
-    private static readonly string[] LinuxPlayers = { "paplay", "pw-play", "aplay" };
+    private static readonly string[] LinuxPlayers = { "/usr/bin/paplay", "/usr/bin/pw-play", Aplay };
 
     private static readonly OSPlatform CurrentPlatform =
         OperatingSystem.IsWindows() ? OSPlatform.Windows
@@ -55,7 +57,7 @@ internal static class AlertSound
         }
 
         if (platform == OSPlatform.OSX)
-            return [("afplay", "/System/Library/Sounds/Glass.aiff")];
+            return [("/usr/bin/afplay", "/System/Library/Sounds/Glass.aiff")];
 
         return
         [
@@ -81,7 +83,7 @@ internal static class AlertSound
     }
 
     private static bool CanPlay(string player, string file)
-        => player != "aplay" || file.EndsWith(".wav", StringComparison.Ordinal);
+        => player != Aplay || file.EndsWith(".wav", StringComparison.Ordinal);
 
     private static Process? StartPlayer(string player, string file)
         => Process.Start(CreateStartInfo(CurrentPlatform, player, file));

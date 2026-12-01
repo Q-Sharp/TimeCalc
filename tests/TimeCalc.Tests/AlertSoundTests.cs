@@ -5,15 +5,18 @@ namespace TimeCalc.Tests;
 
 public class AlertSoundTests
 {
+    private const string Paplay = "/usr/bin/paplay";
+    private const string PwPlay = "/usr/bin/pw-play";
+    private const string Aplay = "/usr/bin/aplay";
     private const string Complete = "/usr/share/sounds/freedesktop/stereo/complete.oga";
     private const string Bell = "/usr/share/sounds/freedesktop/stereo/bell.oga";
     private const string Wav = "/usr/share/sounds/alsa/Front_Center.wav";
     private const string WindowsDirectory = @"D:\Windows";
 
     [Fact]
-    public void MacOS_uses_afplay()
+    public void MacOS_uses_the_full_path_of_afplay()
         => Assert.Equal(
-            [("afplay", "/System/Library/Sounds/Glass.aiff")],
+            [("/usr/bin/afplay", "/System/Library/Sounds/Glass.aiff")],
             SelectCommands(OSPlatform.OSX));
 
     [Fact]
@@ -26,28 +29,28 @@ public class AlertSoundTests
     public void Linux_uses_aplay_last_and_only_for_the_wav_file()
         => Assert.Equal(
             [
-                ("paplay", Complete), ("pw-play", Complete),
-                ("paplay", Bell), ("pw-play", Bell),
-                ("paplay", Wav), ("pw-play", Wav), ("aplay", Wav),
+                (Paplay, Complete), (PwPlay, Complete),
+                (Paplay, Bell), (PwPlay, Bell),
+                (Paplay, Wav), (PwPlay, Wav), (Aplay, Wav),
             ],
             SelectCommands(OSPlatform.Linux, Complete, Bell, Wav));
 
     [Fact]
     public void Linux_ignores_a_missing_file()
         => Assert.Equal(
-            [("paplay", Bell), ("pw-play", Bell), ("paplay", Wav), ("pw-play", Wav), ("aplay", Wav)],
+            [(Paplay, Bell), (PwPlay, Bell), (Paplay, Wav), (PwPlay, Wav), (Aplay, Wav)],
             SelectCommands(OSPlatform.Linux, Bell, Wav));
 
     [Fact]
     public void Linux_without_the_wav_file_does_not_use_aplay()
         => Assert.Equal(
-            [("paplay", Complete), ("pw-play", Complete), ("paplay", Bell), ("pw-play", Bell)],
+            [(Paplay, Complete), (PwPlay, Complete), (Paplay, Bell), (PwPlay, Bell)],
             SelectCommands(OSPlatform.Linux, Complete, Bell));
 
     [Fact]
     public void Linux_uses_all_players_for_the_wav_file()
         => Assert.Equal(
-            [("paplay", Wav), ("pw-play", Wav), ("aplay", Wav)],
+            [(Paplay, Wav), (PwPlay, Wav), (Aplay, Wav)],
             SelectCommands(OSPlatform.Linux, Wav));
 
     [Fact]
