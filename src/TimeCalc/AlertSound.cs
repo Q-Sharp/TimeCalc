@@ -19,19 +19,28 @@ internal static class AlertSound
         : OperatingSystem.IsMacOS() ? OSPlatform.OSX
         : OSPlatform.Linux;
 
-    public static void Play()
+    public static async Task PlayAsync(CancellationToken cancellationToken)
     {
         try
         {
             var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var commands = SelectCommands(CurrentPlatform, windowsDirectory, File.Exists);
 
-            foreach (var (player, file) in SelectCommands(CurrentPlatform, windowsDirectory, File.Exists))
-                if (TryRun(CreateStartInfo(CurrentPlatform, player, file)))
-                    return;
+            await PlayFirstAsync(commands, StartPlayer, cancellationToken);
         }
         catch
         {
         }
+    }
+
+    internal static async Task PlayFirstAsync(
+        IEnumerable<(string Player, string File)> commands,
+        Func<string, string, Process?> startPlayer,
+        CancellationToken cancellationToken)
+    {
+        foreach (var (player, file) in commands)
+            if (await TryPlayAsync(player, file, startPlayer))
+                return;
     }
 
     internal static IReadOnlyList<(string Player, string File)> SelectCommands(
@@ -72,16 +81,20 @@ internal static class AlertSound
     private static bool CanPlay(string player, string file)
         => player != "aplay" || file.EndsWith(".wav", StringComparison.Ordinal);
 
-    private static bool TryRun(ProcessStartInfo startInfo)
+    private static Process? StartPlayer(string player, string file)
+        => Process.Start(CreateStartInfo(CurrentPlatform, player, file));
+
+    private static async Task<bool> TryPlayAsync(
+        string player, string file, Func<string, string, Process?> startPlayer)
     {
         try
         {
-            using var process = Process.Start(startInfo);
+            using var process = startPlayer(player, file);
 
             if (process is null)
                 return false;
 
-            process.WaitForExit();
+            await process.WaitForExitAsync(CancellationToken.None);
             return process.ExitCode == 0;
         }
         catch
