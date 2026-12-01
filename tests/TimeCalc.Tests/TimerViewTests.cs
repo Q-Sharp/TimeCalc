@@ -255,31 +255,72 @@ public class TimerViewTests(HeadlessFixture fixture)
     }
 
     [Fact]
-    public async Task Timer_does_not_start_with_a_duration_out_of_range()
+    public async Task Timer_without_a_duration_expires_at_the_selected_start()
     {
         var result = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.tbHours.Text = "100000000");
-            timer.ClickStartButton();
-            await timer.WaitForPossibleUpdates();
-            return (timer.View.IsRunning, timer.ButtonText);
+            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(14, 0, 0));
+            var countdown = await timer.Start();
+
+            timer.Clock.Now = new DateTime(2026, 12, 1, 13, 59, 59);
+            await timer.WaitUntil(() => timer.ButtonText != countdown);
+            var beforeExpiry = (timer.ButtonText, timer.Alarm.Calls.Count);
+
+            timer.Clock.Now = new DateTime(2026, 12, 1, 14, 0, 0);
+            await timer.WaitUntil(() => timer.Alarm.Calls.Count > 0);
+            return (countdown, beforeExpiry, (timer.ButtonText, timer.Alarm.Calls.Count));
         });
 
-        Assert.Equal((false, "Start"), result);
+        Assert.Equal(("04:00:00", ("00:00:01", 0), ("Stop", 1)), result);
     }
 
-    [Fact]
-    public async Task Error_is_visible_after_a_start_with_a_duration_out_of_range()
+    [Theory]
+    [InlineData(9, 59)]
+    [InlineData(10, 0)]
+    public async Task Alarm_starts_immediately_if_the_end_is_not_in_the_future(int hour, int minute)
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(hour, minute, 0));
+            timer.ClickStartButton();
+            await timer.WaitUntil(() => timer.Alarm.Calls.Count > 0);
+            return (timer.ButtonText, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal(("Stop", 1), result);
+    }
+
+    [Theory]
+    [InlineData("100000000")]
+    [InlineData("2147483648")]
+    [InlineData("abc")]
+    public async Task Timer_does_not_start_with_an_invalid_duration(string hours)
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tbHours.Text = hours);
+            timer.ClickStartButton();
+            await timer.WaitForPossibleUpdates();
+            return (timer.View.IsRunning, timer.ButtonText, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal((false, "Start", 0), result);
+    }
+
+    [Theory]
+    [InlineData("100000000")]
+    [InlineData("abc")]
+    public async Task Error_is_visible_after_a_start_with_an_invalid_duration(string hours)
     {
         var result = await RunInView(TenOClock, timer =>
         {
-            TimerDriver.Act(() => timer.View.tbHours.Text = "100000000");
+            TimerDriver.Act(() => timer.View.tbHours.Text = hours);
             var visibleBeforeStart = timer.IsErrorVisible;
             timer.ClickStartButton();
             return Task.FromResult((visibleBeforeStart, timer.IsErrorVisible, timer.View.lblDurationError.Text));
         });
 
-        Assert.Equal((false, true, "Duration out of range"), result);
+        Assert.Equal((false, true, "Invalid duration"), result);
     }
 
     [Fact]
@@ -332,9 +373,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         {
             timer.Clock.TimeZone = Berlin;
             TimerDriver.Act(() => timer.View.tbHours.Text = "2");
-            timer.ClickStartButton();
-            await timer.WaitUntil(() => timer.ButtonText != "Start");
-            var countdown = timer.ButtonText;
+            var countdown = await timer.Start();
 
             timer.Clock.Now += TimeSpan.FromMinutes(30);
             await timer.WaitUntil(() => timer.ButtonText != countdown);
@@ -474,12 +513,17 @@ public class TimerViewTests(HeadlessFixture fixture)
         public void ClickStartButton()
             => Act(() => view.btnStart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
 
-        public async Task<string?> StartThirtyMinutes()
+        public async Task<string?> Start()
         {
-            Act(() => view.tbMinutes.Text = "30");
             ClickStartButton();
             await WaitUntil(() => ButtonText != "Start");
             return ButtonText;
+        }
+
+        public Task<string?> StartThirtyMinutes()
+        {
+            Act(() => view.tbMinutes.Text = "30");
+            return Start();
         }
 
         public async Task ExpireThirtyMinutes()

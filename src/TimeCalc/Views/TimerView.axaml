@@ -16,7 +16,7 @@
                      TextChanged="Duration_TextChanged" />
             <TextBlock Text="mm" VerticalAlignment="Center" />
         </StackPanel>
-        <TextBlock x:Name="lblDurationError" Text="Duration out of range" IsVisible="False" />
+        <TextBlock x:Name="lblDurationError" Text="Invalid duration" IsVisible="False" />
         <Button x:Name="btnStart" Content="Start" Click="btnStart_Click"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
     </StackPanel>

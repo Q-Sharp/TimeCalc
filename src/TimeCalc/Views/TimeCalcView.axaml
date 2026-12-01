@@ -16,7 +16,7 @@
                      TextChanged="Duration_TextChanged" />
             <TextBlock Text="mm" VerticalAlignment="Center" />
         </StackPanel>
-        <TextBlock x:Name="lblDurationError" Text="Duration out of range" IsVisible="False" />
+        <TextBlock x:Name="lblDurationError" Text="Invalid duration" IsVisible="False" />
         <StackPanel Orientation="Horizontal" Spacing="10">
             <DatePicker x:Name="dpResultDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
                         SelectedDateChanged="ResultDate_Changed" />
