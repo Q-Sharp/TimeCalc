@@ -9,6 +9,7 @@ public class DateTimeCalculatorTests
     private static readonly DateTime Today = new(2026, 12, 5);
     private static readonly DateTime Min = new(2000, 1, 1, 0, 0, 0);
     private static readonly DateTime Max = new(2099, 12, 31, 23, 59, 0);
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     public DateTimeCalculatorTests()
         => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
@@ -30,6 +31,33 @@ public class DateTimeCalculatorTests
         => Assert.Equal(
             new DateTime(2026, 12, 1, 0, 0, 0),
             DateTimeCalculator.Compose(new DateTime(2026, 12, 1), null, Today));
+
+    public static TheoryData<DateTime, DateTime> BerlinTimesInUtc => new()
+    {
+        { new DateTime(2027, 1, 1, 12, 0, 0), new DateTime(2027, 1, 1, 11, 0, 0) },
+        { new DateTime(2027, 7, 1, 12, 0, 0), new DateTime(2027, 7, 1, 10, 0, 0) },
+    };
+
+    [Theory]
+    [MemberData(nameof(BerlinTimesInUtc))]
+    public void ToUtc_uses_the_offset_of_the_time_zone(DateTime localTime, DateTime expected)
+        => Assert.Equal(expected, DateTimeCalculator.ToUtc(localTime, Berlin));
+
+    [Fact]
+    public void ToUtc_uses_winter_time_for_a_time_that_the_clock_change_skips()
+        => Assert.Equal(
+            new DateTime(2027, 3, 28, 1, 30, 0),
+            DateTimeCalculator.ToUtc(new DateTime(2027, 3, 28, 2, 30, 0), Berlin));
+
+    [Fact]
+    public void ToUtc_uses_winter_time_for_a_time_that_occurs_two_times()
+        => Assert.Equal(
+            new DateTime(2027, 10, 31, 1, 30, 0),
+            DateTimeCalculator.ToUtc(new DateTime(2027, 10, 31, 2, 30, 0), Berlin));
+
+    [Fact]
+    public void ToUtc_returns_the_kind_utc()
+        => Assert.Equal(DateTimeKind.Utc, DateTimeCalculator.ToUtc(Start, Berlin).Kind);
 
     [Theory]
     [InlineData(null)]

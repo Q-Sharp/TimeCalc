@@ -5,6 +5,9 @@ internal static class DateTimeCalculator
     public static DateTime Compose(DateTime? date, TimeSpan? time, DateTime today)
         => (date ?? today) + (time ?? TimeSpan.Zero);
 
+    public static DateTime ToUtc(DateTime localTime, TimeZoneInfo timeZone)
+        => new DateTimeOffset(localTime, timeZone.GetUtcOffset(localTime)).UtcDateTime;
+
     public static DateTime? AddDuration(
         DateTime start, string? hours, string? minutes, DateTime min, DateTime max)
     {
