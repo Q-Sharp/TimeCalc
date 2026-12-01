@@ -3,8 +3,10 @@
              x:Class="TimeCalc.Views.TimerView">
     <StackPanel Margin="10" Spacing="10">
         <StackPanel Orientation="Horizontal" Spacing="10">
-            <DatePicker x:Name="dpInitDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy" />
-            <TimePicker x:Name="tpInitTime" ClockIdentifier="24HourClock" />
+            <DatePicker x:Name="dpInitDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
+                        SelectedDateChanged="InitDate_Changed" />
+            <TimePicker x:Name="tpInitTime" ClockIdentifier="24HourClock"
+                        SelectedTimeChanged="InitTime_Changed" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="10">
             <TextBox x:Name="tbHours" Width="100" PlaceholderText="hours" />
