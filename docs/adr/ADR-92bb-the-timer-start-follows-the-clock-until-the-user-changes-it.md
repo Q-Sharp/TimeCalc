@@ -32,7 +32,8 @@ which includes the seconds.
 ### Consequences
 
 - Good, because a user can start a timer immediately and does not have to set the start.
-- Bad, because the start that the user selects stays until the app closes. For the next timer, the user must change
-  it again.
+- Good, because a start that the user selects applies to only one timer. After a stop of the countdown or the alarm, the
+  start follows the clock again. Without this rule, the next timer uses the old start and can expire immediately.
+- Bad, because a user who needs the same start for the next timer must select it again.
 - Bad, because a picker that is open at midnight keeps its old value. If the user accepts this value, the start can
   have the wrong date. The timer can then expire immediately.

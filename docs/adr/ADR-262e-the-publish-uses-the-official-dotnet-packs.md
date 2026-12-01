@@ -35,5 +35,8 @@ Chosen option: "Use the official packs from NuGet", because the Linux app then h
 ### Consequences
 
 - Good, because the Linux app does not need files from Homebrew. Nobody started it on a computer without Homebrew.
+- Bad, because the properties also apply to an official SDK. The publish then downloads the packs. It also has no data
+  to exclude packages that .NET already contains. In a check with the Homebrew SDK, the restore contained one more
+  package (`System.IO.Pipelines`). The published app did not contain the DLL of this package.
 - Bad, because the build and the tests cannot find the fault. The development computer has Homebrew. Thus, an app
   with the Homebrew loader also starts there. The CI does not use the Homebrew SDK, so it cannot show this fault. After each change to the publish, use `readelf -l` to check the loader.
