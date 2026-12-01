@@ -32,14 +32,10 @@ public partial class TimerView : UserControl
 
     private void StartTimer()
     {
-        _timerEnd = (dpInitDate.SelectedDate?.Date ?? DateTime.Today)
-                  + (tpInitTime.SelectedTime ?? TimeSpan.Zero);
+        var start = DateTimeCalculator.Compose(
+            dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, DateTime.Today);
 
-        if (int.TryParse(tbHours.Text, out var parsedHours))
-            _timerEnd = _timerEnd.AddHours(parsedHours);
-
-        if (int.TryParse(tbMinutes.Text, out var parsedMins))
-            _timerEnd = _timerEnd.AddMinutes(parsedMins);
+        _timerEnd = DateTimeCalculator.AddDuration(start, tbHours.Text, tbMinutes.Text);
 
         _timer.Start();
     }
@@ -56,7 +52,7 @@ public partial class TimerView : UserControl
     {
         var timeLeft = _timerEnd - DateTime.Now;
 
-        if (timeLeft <= TimeSpan.Zero)
+        if (Countdown.IsExpired(timeLeft))
         {
             _timer.Stop();
             btnStart.Content = "Stop";
@@ -64,7 +60,7 @@ public partial class TimerView : UserControl
             return;
         }
 
-        btnStart.Content = timeLeft.ToString(timeLeft.TotalDays >= 1 ? @"d\.hh\:mm\:ss" : @"hh\:mm\:ss");
+        btnStart.Content = Countdown.Format(timeLeft);
     }
 
     private void StartAlarm()
