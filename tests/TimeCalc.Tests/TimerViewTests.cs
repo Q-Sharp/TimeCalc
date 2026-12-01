@@ -289,8 +289,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             var clock = new TestClock(now);
             var alarm = new SilentAlarm();
             var view = new TimerView(clock, alarm.Play);
-            view.dpInitDate.MinYear = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            view.dpInitDate.MaxYear = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero);
+            view.dpInitDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
+            view.dpInitDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
             var timer = new TimerDriver(view, clock, alarm, cancellationToken);
             var window = new Window { Content = view };
 
