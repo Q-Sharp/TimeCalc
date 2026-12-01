@@ -74,12 +74,8 @@ public partial class TimeCalcView : UserControl
 
         _handledDuration = duration;
 
-        var end = DateTimeCalculator.AddDuration(
-            Init,
-            tbHours.Text,
-            tbMinutes.Text,
-            dpResultDate.MinYear.Date,
-            dpResultDate.MaxYear.Date.AddDays(1).AddMinutes(-1));
+        var (min, max) = dpResultDate.GetLimits();
+        var end = DateTimeCalculator.AddDuration(Init, tbHours.Text, tbMinutes.Text, min, max);
 
         lblDurationError.IsVisible = end is null;
 
