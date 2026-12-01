@@ -9,7 +9,7 @@ internal static class DateTimeCalculator
         => (date ?? today) + (time ?? TimeSpan.Zero);
 
     public static DateTime ToUtc(DateTime localTime, TimeZoneInfo timeZone)
-        => new DateTimeOffset(localTime, timeZone.GetUtcOffset(localTime)).UtcDateTime;
+        => new DateTimeOffset(localTime, GetUtcOffset(localTime, timeZone)).UtcDateTime;
 
     public static DateTime? AddDuration(
         DateTime start, string? hours, string? minutes, DateTime min, DateTime max)
@@ -32,6 +32,17 @@ internal static class DateTimeCalculator
     {
         var diff = end - start;
         return ((int)Math.Abs(diff.TotalHours), Math.Abs(diff.Minutes));
+    }
+
+    private static TimeSpan GetUtcOffset(DateTime localTime, TimeZoneInfo timeZone)
+    {
+        if (timeZone.IsAmbiguousTime(localTime))
+            return timeZone.GetAmbiguousTimeOffsets(localTime).Min();
+
+        if (timeZone.IsInvalidTime(localTime))
+            return timeZone.GetUtcOffset(localTime.AddDays(-1));
+
+        return timeZone.GetUtcOffset(localTime);
     }
 
     private static bool TryParseWholeNumber(string? text, out BigInteger number)
