@@ -7,6 +7,8 @@ public class DateTimeCalculatorTests
 {
     private static readonly DateTime Start = new(2026, 12, 1, 10, 0, 45);
     private static readonly DateTime Today = new(2026, 12, 5);
+    private static readonly DateTime Min = new(2000, 1, 1, 0, 0, 0);
+    private static readonly DateTime Max = new(2099, 12, 31, 23, 59, 0);
 
     public DateTimeCalculatorTests()
         => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
@@ -38,7 +40,7 @@ public class DateTimeCalculatorTests
     public void AddDuration_ignores_invalid_hours_but_adds_the_minutes(string? hours)
         => Assert.Equal(
             new DateTime(2026, 12, 1, 10, 5, 45),
-            DateTimeCalculator.AddDuration(Start, hours, "5"));
+            AddDuration(Start, hours, "5"));
 
     [Theory]
     [InlineData(null)]
@@ -49,7 +51,7 @@ public class DateTimeCalculatorTests
     public void AddDuration_ignores_invalid_minutes_but_adds_the_hours(string? minutes)
         => Assert.Equal(
             new DateTime(2026, 12, 1, 15, 0, 45),
-            DateTimeCalculator.AddDuration(Start, "5", minutes));
+            AddDuration(Start, "5", minutes));
 
     [Theory]
     [InlineData(" 5 ", 15)]
@@ -58,7 +60,7 @@ public class DateTimeCalculatorTests
     public void AddDuration_accepts_hours_with_spaces_and_signs(string hours, int expectedHour)
         => Assert.Equal(
             new DateTime(2026, 12, 1, expectedHour, 0, 45),
-            DateTimeCalculator.AddDuration(Start, hours, null));
+            AddDuration(Start, hours, null));
 
     [Theory]
     [InlineData(" 5 ", 10, 5)]
@@ -69,17 +71,44 @@ public class DateTimeCalculatorTests
         string minutes, int expectedHour, int expectedMinute)
         => Assert.Equal(
             new DateTime(2026, 12, 1, expectedHour, expectedMinute, 45),
-            DateTimeCalculator.AddDuration(Start, null, minutes));
+            AddDuration(Start, null, minutes));
+
+    public static TheoryData<DateTime, string, DateTime?> ResultsNearTheLimits => new()
+    {
+        { new DateTime(2000, 1, 1, 1, 30, 0), "-90", new DateTime(2000, 1, 1, 0, 0, 0) },
+        { new DateTime(2000, 1, 1, 1, 30, 0), "-91", null },
+        { new DateTime(2000, 1, 1, 1, 30, 45), "-90", new DateTime(2000, 1, 1, 0, 0, 45) },
+        { new DateTime(2000, 1, 1, 1, 30, 45), "-91", null },
+        { new DateTime(2099, 12, 31, 22, 29, 0), "90", new DateTime(2099, 12, 31, 23, 59, 0) },
+        { new DateTime(2099, 12, 31, 22, 29, 0), "91", null },
+        { new DateTime(2099, 12, 31, 22, 29, 45), "89", new DateTime(2099, 12, 31, 23, 58, 45) },
+        { new DateTime(2099, 12, 31, 22, 29, 45), "90", null },
+    };
+
+    [Theory]
+    [MemberData(nameof(ResultsNearTheLimits))]
+    public void AddDuration_returns_null_only_for_a_result_outside_the_limits(
+        DateTime start, string minutes, DateTime? expected)
+        => Assert.Equal(expected, AddDuration(start, null, minutes));
+
+    [Theory]
+    [InlineData("2147483647", null)]
+    [InlineData("-2147483648", null)]
+    [InlineData(null, "2147483647")]
+    [InlineData(null, "-2147483648")]
+    [InlineData("2147483647", "2147483647")]
+    [InlineData("-2147483648", "-2147483648")]
+    [InlineData("512409558", null)]
+    [InlineData("-512409558", null)]
+    [InlineData("100000000", null)]
+    public void AddDuration_returns_null_for_very_large_values(string? hours, string? minutes)
+        => Assert.Null(AddDuration(Start, hours, minutes));
 
     [Fact]
-    public void AddDuration_throws_for_100000000_hours()
-        => Assert.Throws<ArgumentOutOfRangeException>(
-            () => DateTimeCalculator.AddDuration(Start, "100000000", null));
-
-    [Fact]
-    public void AddDuration_adds_the_hours_before_the_minutes()
-        => Assert.Throws<ArgumentOutOfRangeException>(
-            () => DateTimeCalculator.AddDuration(new DateTime(9999, 12, 31, 23, 0, 0), "1", "-30"));
+    public void AddDuration_checks_only_the_sum_of_hours_and_minutes()
+        => Assert.Equal(
+            new DateTime(2099, 12, 31, 23, 30, 0),
+            AddDuration(new DateTime(2099, 12, 31, 23, 0, 0), "1", "-30"));
 
     [Fact]
     public void AddDuration_uses_the_negative_sign_of_the_current_culture()
@@ -90,10 +119,10 @@ public class DateTimeCalculatorTests
 
         Assert.Equal(
             new DateTime(2026, 12, 1, 5, 0, 45),
-            DateTimeCalculator.AddDuration(Start, "~5", null));
+            AddDuration(Start, "~5", null));
         Assert.Equal(
             new DateTime(2026, 12, 1, 9, 55, 45),
-            DateTimeCalculator.AddDuration(Start, null, "~5"));
+            AddDuration(Start, null, "~5"));
     }
 
     [Fact]
@@ -133,4 +162,7 @@ public class DateTimeCalculatorTests
         => Assert.Equal(
             (expectedHours, expectedMinutes),
             DateTimeCalculator.AbsoluteDifference(Start, end));
+
+    private static DateTime? AddDuration(DateTime start, string? hours, string? minutes)
+        => DateTimeCalculator.AddDuration(start, hours, minutes, Min, Max);
 }

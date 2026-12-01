@@ -196,6 +196,90 @@ public class TimerViewTests(HeadlessFixture fixture)
         Assert.Equal((("Stop", false), ("Start", true), 2), result);
     }
 
+    [Fact]
+    public async Task Timer_does_not_start_with_a_duration_out_of_range()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tbHours.Text = "100000000");
+            timer.ClickStartButton();
+            await timer.WaitForPossibleUpdates();
+            return (timer.View.IsRunning, timer.ButtonText);
+        });
+
+        Assert.Equal((false, "Start"), result);
+    }
+
+    [Fact]
+    public async Task Error_is_visible_after_a_start_with_a_duration_out_of_range()
+    {
+        var result = await RunInView(TenOClock, timer =>
+        {
+            TimerDriver.Act(() => timer.View.tbHours.Text = "100000000");
+            var visibleBeforeStart = timer.IsErrorVisible;
+            timer.ClickStartButton();
+            return Task.FromResult((visibleBeforeStart, timer.IsErrorVisible, timer.View.lblDurationError.Text));
+        });
+
+        Assert.Equal((false, true, "Duration out of range"), result);
+    }
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_hours()
+        => Assert.False(await IsErrorVisibleAfter(view => view.tbHours.Text = "200000000"));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_minutes()
+        => Assert.False(await IsErrorVisibleAfter(view => view.tbMinutes.Text = "1"));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_start_date()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.dpInitDate.SelectedDate = new DateTimeOffset(TenOClock.Date.AddDays(1))));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_start_time()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.tpInitTime.SelectedTime = new TimeSpan(9, 0, 0)));
+
+    [Fact]
+    public async Task Error_stays_visible_after_a_clock_update_but_disappears_after_a_successful_start()
+    {
+        var result = await RunInView(new DateTime(2099, 12, 31, 23, 30, 0), async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tbMinutes.Text = "30");
+            timer.ClickStartButton();
+            var afterFailedStart = (timer.View.IsRunning, timer.IsErrorVisible);
+
+            var startBeforeUpdate = timer.ReadStart();
+            timer.Clock.Now -= TimeSpan.FromMinutes(1);
+            await timer.WaitUntil(() => timer.ReadStart() != startBeforeUpdate);
+            var afterUpdate = (timer.ReadStart(), timer.IsErrorVisible);
+
+            timer.ClickStartButton();
+            return (afterFailedStart, afterUpdate, (timer.View.IsRunning, timer.IsErrorVisible));
+        });
+
+        Assert.Equal(
+            ((false, true), (new DateTime(2099, 12, 31, 23, 29, 0), true), (true, false)),
+            result);
+    }
+
+    private async Task<bool> IsErrorVisibleAfter(Action<TimerView> change)
+    {
+        var (visibleBefore, visibleAfter) = await RunInView(TenOClock, timer =>
+        {
+            TimerDriver.Act(() => timer.View.tbHours.Text = "100000000");
+            timer.ClickStartButton();
+            var visibleBeforeChange = timer.IsErrorVisible;
+            TimerDriver.Act(() => change(timer.View));
+            return Task.FromResult((visibleBeforeChange, timer.IsErrorVisible));
+        });
+
+        Assert.True(visibleBefore);
+        return visibleAfter;
+    }
+
     private Task<T> RunInView<T>(DateTime now, Func<TimerDriver, Task<T>> test)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -205,6 +289,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             var clock = new TestClock(now);
             var alarm = new SilentAlarm();
             var view = new TimerView(clock, alarm.Play);
+            view.dpInitDate.MinYear = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            view.dpInitDate.MaxYear = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero);
             var timer = new TimerDriver(view, clock, alarm, cancellationToken);
             var window = new Window { Content = view };
 
@@ -230,6 +316,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         public TestClock Clock => clock;
         public SilentAlarm Alarm => alarm;
         public string? ButtonText => view.btnStart.Content as string;
+        public bool IsErrorVisible => view.lblDurationError.IsVisible;
 
         public DateTime ReadStart()
             => view.dpInitDate.SelectedDate!.Value.Date + view.tpInitTime.SelectedTime!.Value;
