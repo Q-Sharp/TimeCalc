@@ -1,6 +1,6 @@
 ---
 status: proposed
-created: 2026-12-01T21:50Z
+created: 2026-12-01T21:48Z
 summary: "Headless UI tests cover only faults between controls. Unit tests cover the calculations."
 relates-to: ["ADR-6964"]
 ---
@@ -15,7 +15,10 @@ picker event. The Calc tab calculates with dates and times. Because of the late 
 end time from 08:00 to 12:00. Unit tests of the calculations cannot
 find this fault. How much of the app must the UI tests cover?
 
-In this record, "between controls" also includes a control that uses the clock or the alarm.
+In this record, a fault "between controls" is one of these faults:
+
+- a fault when one control changes a different control, for example when a duration field shows or hides the error text
+- a fault when a control uses the clock or the alarm, for example the first values in Calc and the timer
 
 ## Considered Options
 
@@ -31,5 +34,3 @@ Chosen option: "Unit tests and limited UI tests", because each type of test then
 - UI tests need a dispatcher and real controls, and some of them must wait for events. Unit tests check many input
   values without these parts. If UI tests check all the behavior, they repeat the unit tests and make the test run
   longer.
-
-UI tests also cover the timer, the alarm and the text for a duration that is out of range.

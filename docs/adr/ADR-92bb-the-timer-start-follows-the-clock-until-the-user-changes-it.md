@@ -1,6 +1,6 @@
 ---
 status: proposed
-created: 2026-12-01T21:50Z
+created: 2026-12-01T21:48Z
 summary: "The timer start follows the clock until the user changes it, so a timer starts at the click."
 relates-to: ["ADR-4332"]
 ---

@@ -1,6 +1,6 @@
 ---
 status: proposed
-created: 2026-12-01T21:50Z
+created: 2026-12-01T21:48Z
 summary: "The timer calculates in UTC, so summer time and winter time do not change its duration."
 relates-to: ["ADR-92bb"]
 ---
@@ -30,8 +30,9 @@ selects a start in local time, the timer can calculate the UTC time of this star
 - `GetTimestamp()` gives a counter value and not a date and time. Thus, the timer also needs a clock to use the start
   that the user selects.
 - On Linux, `GetTimestamp()` in .NET 11 uses `CLOCK_MONOTONIC` ([source][dotnet]). This clock does not count the time
-  that the system is suspended ([manual][man]). Thus, a timer that uses it rings too late after a suspension. If a
-  user or a service sets the system clock to a different time, `CLOCK_MONOTONIC` does not jump.
+  that the system is suspended ([manual][man]). Thus, a timer that uses it rings too late after a suspension.
+- `GetTimestamp()` has one advantage on Linux. If a user or a service sets the system clock to a different time,
+  `CLOCK_MONOTONIC` does not jump. The selected option does not have this advantage.
 
 For this record, nobody examined `GetTimestamp()` during a suspension on Windows or macOS.
 
@@ -39,8 +40,10 @@ For this record, nobody examined `GetTimestamp()` during a suspension on Windows
 
 - Good, because UTC includes the time that the system is suspended. Nobody tested the app during a suspension.
 - Bad, because the remaining time changes when a user or a service sets the system clock to a different time.
-- If a clock change skips the local start, the timer uses the offset of winter time. If the local start occurs two
-  times, the timer uses the second time (winter time).
+- If a clock change skips the local start, the timer uses the offset from before the change. If the local start occurs
+  two times, the timer uses the second time. The code uses these two rules in each time zone. It does not use
+  only `TimeZoneInfo.GetUtcOffset`, because this method does not use the same rules in each time zone. For skipped and
+  repeated times, it uses winter time in `Europe/Berlin`. In `Europe/Dublin` on Linux, it uses summer time.
 
 [dotnet]: https://github.com/dotnet/runtime/blob/v11.0.0/src/native/minipal/time.c
 [man]: https://man7.org/linux/man-pages/man3/clock_gettime.3.html
