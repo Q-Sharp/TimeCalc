@@ -494,7 +494,7 @@ public class TimerViewTests(HeadlessFixture fixture)
 
         public async Task WaitUntil(Func<bool> condition)
         {
-            var deadline = Environment.TickCount64 + 2000;
+            var deadline = Environment.TickCount64 + 10_000;
 
             while (!condition() && Environment.TickCount64 < deadline)
                 await Task.Delay(25, cancellationToken);

@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build TimeCalc.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test --solution TimeCalc.slnx --configuration Release --no-build
+
+      - name: Check the format
+        if: runner.os == 'Linux'
+        run: dotnet format TimeCalc.slnx --no-restore --verify-no-changes
+
+  publish:
+    name: Publish (${{ matrix.rid }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish the app
+        run: dotnet publish src/TimeCalc/TimeCalc.csproj --configuration Release --runtime ${{ matrix.rid }} --output publish
+
+      - name: Install the packages for the start test
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb libice6 libsm6 libfontconfig1
+
+      - name: Check that the app operates for 5 seconds
+        if: runner.os == 'Linux'
+        run: |
+          status=0
+          xvfb-run --auto-servernum timeout 5 ./publish/TimeCalc || status=$?
+          test "$status" -eq 124
