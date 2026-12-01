@@ -24,3 +24,9 @@ The .NET 10 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - `TimeCalcView` uses a `_lock` flag to prevent re-entrancy, since the `Init`/`Result` property setters themselves update the DatePicker/TimePicker controls and would otherwise re-trigger the change handlers.
 - `AlertSound.cs` — platform-dependent alarm playback: PowerShell + `chimes.wav` on Windows, `afplay` on macOS, `paplay`/`pw-play`/`aplay` with freedesktop system sounds on Linux; silently no-ops if nothing is available.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
+
+## Technical Decisions
+
+- `docs/adr/` holds one record per technical decision. Before you change the architecture, the target framework, a dependency or the build and test setup, check the records. `docs/adr/README.md` gives the commands that list them.
+- Use the `adr` skill to write, change or supersede a record. A record stays `proposed` until the user approves it.
+- Use the `asd-ste100` skill in Strict mode for each record.
