@@ -30,6 +30,8 @@ The paths in this section start at `src/TimeCalc/`.
 - `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
+    - The view calculates the end and the remaining time in UTC. Thus, a change to summer time or winter time does not change the duration. If the system clock changes, the remaining time also changes.
+    - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset of winter time. If this time occurs two times, the timer uses the second time (winter time).
     - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
     - The internal constructor gets the clock and the function that plays the sound. The app uses `AlertSound`. Each test must use a silent function, because no test can play a sound.
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.

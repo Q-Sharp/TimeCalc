@@ -38,9 +38,11 @@ internal sealed class TestClock(DateTime now) : TimeProvider
         }
     }
 
+    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
+
     public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
 
-    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    public override TimeZoneInfo LocalTimeZone => TimeZone;
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {

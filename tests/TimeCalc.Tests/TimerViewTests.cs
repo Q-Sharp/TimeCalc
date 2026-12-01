@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -10,6 +11,7 @@ namespace TimeCalc.Tests;
 public class TimerViewTests(HeadlessFixture fixture)
 {
     private static readonly DateTime TenOClock = new(2026, 12, 1, 10, 0, 0);
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     [Fact]
     public async Task Thirty_minutes_start_at_the_current_time()
@@ -265,6 +267,75 @@ public class TimerViewTests(HeadlessFixture fixture)
             result);
     }
 
+    [Theory]
+    [InlineData(3, 28)]
+    [InlineData(10, 31)]
+    public async Task Clock_change_does_not_change_the_duration(int month, int day)
+    {
+        var result = await RunInView(new DateTime(2027, month, day, 0, 45, 0), async timer =>
+        {
+            timer.Clock.TimeZone = Berlin;
+            TimerDriver.Act(() => timer.View.tbHours.Text = "2");
+            timer.ClickStartButton();
+            await timer.WaitUntil(() => timer.ButtonText != "Start");
+            var countdown = timer.ButtonText;
+
+            timer.Clock.Now += TimeSpan.FromMinutes(30);
+            await timer.WaitUntil(() => timer.ButtonText != countdown);
+            return (countdown, timer.ButtonText);
+        });
+
+        Assert.Equal(("02:00:00", "01:30:00"), result);
+    }
+
+    [Theory]
+    [InlineData(3, 28)]
+    [InlineData(10, 31)]
+    public async Task Selected_start_that_is_skipped_or_occurs_two_times_uses_winter_time(int month, int day)
+    {
+        var countdown = await RunInView(new DateTime(2027, month, day, 0, 0, 0), timer =>
+        {
+            timer.Clock.TimeZone = Berlin;
+            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(2, 30, 0));
+            return timer.StartThirtyMinutes();
+        });
+
+        Assert.Equal("02:00:00", countdown);
+    }
+
+    [Theory]
+    [InlineData("30", true)]
+    [InlineData("31", false)]
+    public async Task Latest_end_is_the_last_local_minute(string minutes, bool expected)
+    {
+        var isRunning = await RunInView(new DateTime(2099, 12, 31, 22, 29, 0), timer =>
+        {
+            timer.Clock.TimeZone = Berlin;
+            TimerDriver.Act(() => timer.View.tbMinutes.Text = minutes);
+            timer.ClickStartButton();
+            return Task.FromResult(timer.View.IsRunning);
+        });
+
+        Assert.Equal(expected, isRunning);
+    }
+
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("-1", false)]
+    public async Task Earliest_end_is_the_first_local_minute(string minutes, bool expected)
+    {
+        var isRunning = await RunInView(new DateTime(2000, 1, 1, 12, 0, 0), timer =>
+        {
+            timer.Clock.TimeZone = Berlin;
+            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = TimeSpan.Zero);
+            TimerDriver.Act(() => timer.View.tbMinutes.Text = minutes);
+            timer.ClickStartButton();
+            return Task.FromResult(timer.View.IsRunning);
+        });
+
+        Assert.Equal(expected, isRunning);
+    }
+
     private async Task<bool> IsErrorVisibleAfter(Action<TimerView> change)
     {
         var (visibleBefore, visibleAfter) = await RunInView(TenOClock, timer =>
@@ -286,6 +357,7 @@ public class TimerViewTests(HeadlessFixture fixture)
 
         return fixture.Session.Dispatch<T>(async () =>
         {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             var clock = new TestClock(now);
             var alarm = new SilentAlarm();
             var view = new TimerView(clock, alarm.Play);

@@ -13,7 +13,7 @@ public partial class TimerView : UserControl
     private readonly DispatcherTimer _startUpdateTimer;
     private bool _startFollowsClock = true;
     private bool _updatingStart;
-    private DateTime _timerEnd;
+    private DateTime _timerEndUtc;
     private CancellationTokenSource? _alarm;
 
     internal bool IsRunning => _timer.IsEnabled || _alarm is not null;
@@ -90,26 +90,29 @@ public partial class TimerView : UserControl
     {
         UpdateStart();
 
-        var now = _timeProvider.GetLocalNow();
-        var start = _startFollowsClock
-            ? now.DateTime
-            : DateTimeCalculator.Compose(dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, now.Date);
+        var startUtc = _startFollowsClock
+            ? _timeProvider.GetUtcNow().UtcDateTime
+            : ToUtc(DateTimeCalculator.Compose(
+                dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, _timeProvider.GetLocalNow().Date));
 
-        var end = DateTimeCalculator.AddDuration(
-            start,
+        var endUtc = DateTimeCalculator.AddDuration(
+            startUtc,
             tbHours.Text,
             tbMinutes.Text,
-            dpInitDate.MinYear.Date,
-            dpInitDate.MaxYear.Date.AddDays(1).AddMinutes(-1));
+            ToUtc(dpInitDate.MinYear.Date),
+            ToUtc(dpInitDate.MaxYear.Date.AddDays(1).AddMinutes(-1)));
 
-        lblDurationError.IsVisible = end is null;
+        lblDurationError.IsVisible = endUtc is null;
 
-        if (end is null)
+        if (endUtc is null)
             return;
 
-        _timerEnd = end.Value;
+        _timerEndUtc = endUtc.Value;
         _timer.Start();
     }
+
+    private DateTime ToUtc(DateTime localTime)
+        => DateTimeCalculator.ToUtc(localTime, _timeProvider.LocalTimeZone);
 
     private void StopTimer()
     {
@@ -121,7 +124,7 @@ public partial class TimerView : UserControl
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
-        var timeLeft = _timerEnd - _timeProvider.GetLocalNow().DateTime;
+        var timeLeft = _timerEndUtc - _timeProvider.GetUtcNow().UtcDateTime;
 
         if (Countdown.IsExpired(timeLeft))
         {
