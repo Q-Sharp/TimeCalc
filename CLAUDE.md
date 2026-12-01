@@ -24,7 +24,7 @@ The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - After each change to the publish, check the loader: `readelf -l src/TimeCalc/bin/Release/net11.0/linux-x64/publish/TimeCalc | grep interpreter`. The result must contain `/lib64/ld-linux-x86-64.so.2`, and not `linuxbrew`.
 - Check the code style: `/home/linuxbrew/.linuxbrew/bin/dotnet format TimeCalc.slnx --verify-no-changes`. The build does not find each style fault.
 
-`.github/workflows/ci.yml` runs these checks on GitHub. It publishes the app, but it does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
+`.github/workflows/ci.yml` builds and tests the app, checks the code style, publishes the app and starts it on Ubuntu. It does not check the loader and does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
 
 ## Architecture
 
@@ -66,4 +66,4 @@ The paths in this section start at `src/TimeCalc/`.
 
 - `docs/adr/` holds records of important technical decisions. Each record contains one decision. Not each decision has a record. Before you change the architecture, the target framework, a dependency or the build and test setup, check the records. `docs/adr/README.md` gives the commands that list them.
 - Use the `adr` skill to write, change or supersede a record. A record stays `proposed` until the user approves it.
-- Use the `asd-ste100` skill in Strict mode for each record.
+- Use the `asd-ste100` skill in Strict mode for each record. `.claude/settings.json` pins its plugin to a commit. This pin needs Claude Code 2.1.324 or later.
