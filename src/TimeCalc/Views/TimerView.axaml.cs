@@ -107,6 +107,7 @@ public partial class TimerView : UserControl
 
         _timerEndUtc = endUtc.Value;
         _timer.Start();
+        _startFollowsClock = true;
     }
 
     private DateTime ToUtc(DateTime localTime)
@@ -118,7 +119,6 @@ public partial class TimerView : UserControl
         _alarm?.Cancel();
         _alarm = null;
         btnStart.Content = "Start";
-        _startFollowsClock = true;
         UpdateStart();
     }
 
