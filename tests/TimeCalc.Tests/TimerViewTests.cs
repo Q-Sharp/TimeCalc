@@ -79,11 +79,57 @@ public class TimerViewTests(HeadlessFixture fixture)
             await timer.StartThirtyMinutes();
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 21, 0);
             await timer.WaitUntil(() => timer.View.btnStart.Content is "Stop");
+            var buttonDuringAlarm = timer.View.btnStart.Content as string;
             timer.ClickStartButton();
-            return await StartAgainAtThreeOClock(timer);
+            return (buttonDuringAlarm, await StartAgainAtThreeOClock(timer));
         });
 
-        Assert.Equal((new DateTime(2026, 12, 1, 15, 0, 0), "00:30:00"), result);
+        Assert.Equal(("Stop", (new DateTime(2026, 12, 1, 15, 0, 0), "00:30:00")), result);
+    }
+
+    [Fact]
+    public async Task Start_field_shows_the_current_time_immediately_after_stop()
+    {
+        var start = await RunInView(TenOClock, async timer =>
+        {
+            await timer.StartThirtyMinutes();
+            timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
+            timer.ClickStartButton();
+            return timer.ReadStart();
+        });
+
+        Assert.Equal(new DateTime(2026, 12, 1, 10, 5, 0), start);
+    }
+
+    [Fact]
+    public async Task Start_selected_during_a_countdown_applies_to_the_next_timer()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            await timer.StartThirtyMinutes();
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(14, 0, 0));
+            timer.ClickStartButton();
+            return (timer.ReadStart(), await timer.StartThirtyMinutes());
+        });
+
+        Assert.Equal((new DateTime(2026, 12, 1, 14, 0, 0), "04:30:00"), result);
+    }
+
+    [Fact]
+    public async Task Start_selected_during_an_alarm_applies_to_the_next_timer()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            await timer.StartThirtyMinutes();
+            timer.Clock.Now = new DateTime(2026, 12, 1, 10, 31, 0);
+            await timer.WaitUntil(() => timer.View.btnStart.Content is "Stop");
+            var buttonDuringAlarm = timer.View.btnStart.Content as string;
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(14, 0, 0));
+            timer.ClickStartButton();
+            return (buttonDuringAlarm, timer.ReadStart(), await timer.StartThirtyMinutes());
+        });
+
+        Assert.Equal(("Stop", new DateTime(2026, 12, 1, 14, 0, 0), "03:59:00"), result);
     }
 
     [Fact]
