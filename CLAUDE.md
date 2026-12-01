@@ -38,7 +38,10 @@ The paths in this section start at `src/TimeCalc/`.
 - The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
 - `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
 - `DateTimeCalculator.AddDuration` returns `null` if the result is outside the range of the date picker. The view then shows `Duration out of range`. Calc keeps its last end time, and the timer does not start.
-- `AlertSound.cs` — platform-dependent alarm playback: PowerShell + `chimes.wav` on Windows, `afplay` on macOS, `paplay`/`pw-play`/`aplay` with freedesktop system sounds on Linux; silently no-ops if nothing is available.
+- `AlertSound.cs` plays the alarm sound one time. `SelectCommands` returns the players and their files in sequence. The first player that is successful ends the sequence. If no player is successful, there is no sound.
+  - Windows: PowerShell plays `chimes.wav`. Both have a full path in the Windows directory.
+  - macOS: `afplay` plays `Glass.aiff`.
+  - Linux: `paplay` and `pw-play` use each sound file that exists. `aplay` is last and uses only the `.wav` file, because it can play an `.oga` file as noise.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
 
 ## Technical Decisions

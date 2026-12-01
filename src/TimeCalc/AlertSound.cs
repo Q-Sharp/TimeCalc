@@ -38,21 +38,29 @@ internal static class AlertSound
         OSPlatform platform, string windowsDirectory, Func<string, bool> fileExists)
     {
         if (platform == OSPlatform.Windows)
-            return [("powershell", @"C:\Windows\Media\chimes.wav")];
+        {
+            var powerShell = $@"{windowsDirectory}\System32\WindowsPowerShell\v1.0\powershell.exe";
+            return [(powerShell, $@"{windowsDirectory}\Media\chimes.wav")];
+        }
 
         if (platform == OSPlatform.OSX)
             return [("afplay", "/System/Library/Sounds/Glass.aiff")];
 
-        var sound = LinuxSounds.FirstOrDefault(fileExists);
-
-        return sound is null ? [] : [.. LinuxPlayers.Select(player => (player, sound))];
+        return
+        [
+            .. from file in LinuxSounds
+               where fileExists(file)
+               from player in LinuxPlayers
+               where CanPlay(player, file)
+               select (player, file),
+        ];
     }
 
     internal static ProcessStartInfo CreateStartInfo(OSPlatform platform, string player, string file)
     {
-        var arguments = platform == OSPlatform.Windows
-            ? $"-NoProfile -Command \"(New-Object Media.SoundPlayer '{file}').PlaySync()\""
-            : file;
+        string[] arguments = platform == OSPlatform.Windows
+            ? ["-NoProfile", "-Command", $"(New-Object Media.SoundPlayer '{file}').PlaySync()"]
+            : [file];
 
         return new ProcessStartInfo(player, arguments)
         {
@@ -60,6 +68,9 @@ internal static class AlertSound
             CreateNoWindow = true,
         };
     }
+
+    private static bool CanPlay(string player, string file)
+        => player != "aplay" || file.EndsWith(".wav", StringComparison.Ordinal);
 
     private static bool TryRun(ProcessStartInfo startInfo)
     {
