@@ -33,7 +33,9 @@ which includes the seconds.
 
 - Good, because a user can start a timer immediately and does not have to set the start.
 - Good, because a start that the user selects applies to only one timer. After a stop of the countdown or the alarm, the
-  start follows the clock again. Without this rule, the next timer uses the old start and can expire immediately.
-- Bad, because a user who needs the same start for the next timer must select it again.
+  start follows the clock again. Without this rule, the next timer uses the old start and can expire immediately. If
+  the user changes the start during the countdown or the alarm, the next timer uses this new start.
+- Bad, because a user who needs the same start again must select it again. This also applies if the user stops a timer
+  only to change its duration.
 - Bad, because a picker that is open at midnight keeps its old value. If the user accepts this value, the start can
   have the wrong date. The timer can then expire immediately.
