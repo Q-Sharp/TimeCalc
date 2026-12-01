@@ -18,7 +18,7 @@ public partial class TimerView : UserControl
 
     internal bool IsRunning => _timer.IsEnabled || _alarm is not null;
 
-    public TimerView() : this(TimeProvider.System, _ => Task.Run(AlertSound.Play, CancellationToken.None))
+    public TimerView() : this(TimeProvider.System, AlertSound.PlayAsync)
     {
     }
 
