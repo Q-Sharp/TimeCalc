@@ -51,8 +51,8 @@ public partial class TimerView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void InitDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Start_Changed();
-    private void InitTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Start_Changed();
+    private void StartDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Start_Changed();
+    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Start_Changed();
 
     private void Start_Changed()
     {
@@ -74,8 +74,8 @@ public partial class TimerView : UserControl
         var now = DateTimeCalculator.TruncateToMinute(_timeProvider.GetLocalNow().DateTime);
 
         _updatingStart = true;
-        dpInitDate.SelectedDate = new DateTimeOffset(now.Date);
-        tpInitTime.SelectedTime = now.TimeOfDay;
+        dpStartDate.SelectedDate = new DateTimeOffset(now.Date);
+        tpStartTime.SelectedTime = now.TimeOfDay;
         _updatingStart = false;
     }
 
@@ -94,9 +94,9 @@ public partial class TimerView : UserControl
         var startUtc = _startFollowsClock
             ? _timeProvider.GetUtcNow().UtcDateTime
             : ToUtc(DateTimeCalculator.Compose(
-                dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, _timeProvider.GetLocalNow().Date));
+                dpStartDate.SelectedDate?.Date, tpStartTime.SelectedTime, _timeProvider.GetLocalNow().Date));
 
-        var (min, max) = dpInitDate.GetLimits();
+        var (min, max) = dpStartDate.GetLimits();
         var endUtc = DateTimeCalculator.AddDuration(
             startUtc, tbHours.Text, tbMinutes.Text, ToUtc(min), ToUtc(max));
 

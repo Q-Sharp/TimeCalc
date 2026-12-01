@@ -3,10 +3,10 @@
              x:Class="TimeCalc.Views.TimeCalcView">
     <StackPanel Margin="10" Spacing="10">
         <StackPanel Orientation="Horizontal" Spacing="10">
-            <DatePicker x:Name="dpInitDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
-                        SelectedDateChanged="InitDate_Changed" />
-            <TimePicker x:Name="tpInitTime" ClockIdentifier="24HourClock"
-                        SelectedTimeChanged="InitTime_Changed" />
+            <DatePicker x:Name="dpStartDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
+                        SelectedDateChanged="StartDate_Changed" />
+            <TimePicker x:Name="tpStartTime" ClockIdentifier="24HourClock"
+                        SelectedTimeChanged="StartTime_Changed" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="10">
             <TextBox x:Name="tbHours" Width="100" PlaceholderText="hours"
@@ -18,10 +18,10 @@
         </StackPanel>
         <TextBlock x:Name="lblDurationError" Text="Invalid duration" IsVisible="False" />
         <StackPanel Orientation="Horizontal" Spacing="10">
-            <DatePicker x:Name="dpResultDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
-                        SelectedDateChanged="ResultDate_Changed" />
-            <TimePicker x:Name="tpResultTime" ClockIdentifier="24HourClock"
-                        SelectedTimeChanged="ResultTime_Changed" />
+            <DatePicker x:Name="dpEndDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
+                        SelectedDateChanged="EndDate_Changed" />
+            <TimePicker x:Name="tpEndTime" ClockIdentifier="24HourClock"
+                        SelectedTimeChanged="EndTime_Changed" />
         </StackPanel>
     </StackPanel>
 </UserControl>

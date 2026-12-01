@@ -6,32 +6,32 @@ namespace TimeCalc.Views;
 public partial class TimeCalcView : UserControl
 {
     private bool _ignorePickerEvents;
-    private DateTime _init;
-    private DateTime _result;
+    private DateTime _start;
+    private DateTime _end;
     private (string? Hours, string? Minutes) _handledDuration;
 
-    private DateTime Init
+    private DateTime Start
     {
-        get => _init;
+        get => _start;
         set
         {
-            _init = value;
+            _start = value;
             _ignorePickerEvents = true;
-            dpInitDate.SelectedDate = new DateTimeOffset(value.Date);
-            tpInitTime.SelectedTime = value.TimeOfDay;
+            dpStartDate.SelectedDate = new DateTimeOffset(value.Date);
+            tpStartTime.SelectedTime = value.TimeOfDay;
             _ignorePickerEvents = false;
         }
     }
 
-    private DateTime Result
+    private DateTime End
     {
-        get => _result;
+        get => _end;
         set
         {
-            _result = value;
+            _end = value;
             _ignorePickerEvents = true;
-            dpResultDate.SelectedDate = new DateTimeOffset(value.Date);
-            tpResultTime.SelectedTime = value.TimeOfDay;
+            dpEndDate.SelectedDate = new DateTimeOffset(value.Date);
+            tpEndTime.SelectedTime = value.TimeOfDay;
             _ignorePickerEvents = false;
         }
     }
@@ -40,24 +40,24 @@ public partial class TimeCalcView : UserControl
     {
         InitializeComponent();
         var now = DateTimeCalculator.TruncateToMinute(DateTime.Now);
-        Init = now;
-        Result = now;
+        Start = now;
+        End = now;
     }
 
-    private void InitDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void InitTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void ResultDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void ResultTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
+    private void StartDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
+    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
+    private void EndDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
+    private void EndTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
 
     private void Picker_Changed()
     {
         if (_ignorePickerEvents)
             return;
 
-        _init = Compose(dpInitDate, tpInitTime);
-        _result = Compose(dpResultDate, tpResultTime);
+        _start = Compose(dpStartDate, tpStartTime);
+        _end = Compose(dpEndDate, tpEndTime);
 
-        var (hours, minutes) = DateTimeCalculator.AbsoluteDifference(_init, _result);
+        var (hours, minutes) = DateTimeCalculator.AbsoluteDifference(_start, _end);
 
         tbHours.Text = hours.ToString(CultureInfo.CurrentCulture);
         tbMinutes.Text = minutes.ToString(CultureInfo.CurrentCulture);
@@ -74,13 +74,13 @@ public partial class TimeCalcView : UserControl
 
         _handledDuration = duration;
 
-        var (min, max) = dpResultDate.GetLimits();
-        var end = DateTimeCalculator.AddDuration(Init, tbHours.Text, tbMinutes.Text, min, max);
+        var (min, max) = dpEndDate.GetLimits();
+        var end = DateTimeCalculator.AddDuration(Start, tbHours.Text, tbMinutes.Text, min, max);
 
         lblDurationError.IsVisible = end is null;
 
         if (end is not null)
-            Result = end.Value;
+            End = end.Value;
     }
 
     private static DateTime Compose(DatePicker datePicker, TimePicker timePicker)
