@@ -82,8 +82,8 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     public async Task Initial_times_are_full_minutes()
     {
         var result = await RunInView(view => (
-            view.tpInitTime.SelectedTime!.Value.Ticks % TimeSpan.TicksPerMinute,
-            view.tpResultTime.SelectedTime!.Value.Ticks % TimeSpan.TicksPerMinute));
+            view.tpStartTime.SelectedTime!.Value.Ticks % TimeSpan.TicksPerMinute,
+            view.tpEndTime.SelectedTime!.Value.Ticks % TimeSpan.TicksPerMinute));
 
         Assert.Equal((0L, 0L), result);
     }
@@ -110,7 +110,7 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         var result = await RunInView(view =>
         {
             SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(10, 0, 0));
-            Act(() => view.dpInitDate.SelectedDate = new DateTimeOffset(new DateTime(2099, 12, 30)));
+            Act(() => view.dpStartDate.SelectedDate = new DateTimeOffset(new DateTime(2099, 12, 30)));
             Act(() => view.tbHours.Text = "24");
             Act(() => view.tbMinutes.Text = "0");
             return (ReadEnd(view), view.lblDurationError.IsVisible);
@@ -169,22 +169,22 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpInitDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+            view => view.dpStartDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_time()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.tpInitTime.SelectedTime = new TimeSpan(9, 0, 0)));
+            view => view.tpStartTime.SelectedTime = new TimeSpan(9, 0, 0)));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_end_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpResultDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+            view => view.dpEndDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_end_time()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.tpResultTime.SelectedTime = new TimeSpan(13, 0, 0)));
+            view => view.tpEndTime.SelectedTime = new TimeSpan(13, 0, 0)));
 
     private async Task<bool> IsErrorVisibleAfter(Action<TimeCalcView> change)
     {
@@ -206,8 +206,8 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             var view = new TimeCalcView();
-            view.dpResultDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
-            view.dpResultDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
+            view.dpEndDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
+            view.dpEndDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
             var window = new Window { Content = view };
 
             try
@@ -232,12 +232,12 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
 
     private static void SelectRange(TimeCalcView view, DateTime start, DateTime end)
     {
-        Act(() => view.dpInitDate.SelectedDate = new DateTimeOffset(start.Date));
-        Act(() => view.tpInitTime.SelectedTime = start.TimeOfDay);
-        Act(() => view.dpResultDate.SelectedDate = new DateTimeOffset(end.Date));
-        Act(() => view.tpResultTime.SelectedTime = end.TimeOfDay);
+        Act(() => view.dpStartDate.SelectedDate = new DateTimeOffset(start.Date));
+        Act(() => view.tpStartTime.SelectedTime = start.TimeOfDay);
+        Act(() => view.dpEndDate.SelectedDate = new DateTimeOffset(end.Date));
+        Act(() => view.tpEndTime.SelectedTime = end.TimeOfDay);
     }
 
     private static DateTime ReadEnd(TimeCalcView view)
-        => view.dpResultDate.SelectedDate!.Value.Date + view.tpResultTime.SelectedTime!.Value;
+        => view.dpEndDate.SelectedDate!.Value.Date + view.tpEndTime.SelectedTime!.Value;
 }

@@ -46,7 +46,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var result = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(9, 50, 0));
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(9, 50, 0));
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
             await timer.WaitForPossibleUpdates();
             var start = timer.ReadStart();
@@ -61,7 +61,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var start = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.dpInitDate.SelectedDate = new DateTimeOffset(new DateTime(2026, 12, 2)));
+            TimerDriver.Act(() => timer.View.dpStartDate.SelectedDate = new DateTimeOffset(new DateTime(2026, 12, 2)));
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
             await timer.WaitForPossibleUpdates();
             return timer.ReadStart();
@@ -280,7 +280,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var result = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(14, 0, 0));
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(14, 0, 0));
             var countdown = await timer.Start();
 
             timer.Clock.Now = new DateTime(2026, 12, 1, 13, 59, 59);
@@ -302,7 +302,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var result = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(hour, minute, 0));
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(hour, minute, 0));
             timer.ClickStartButton();
             await timer.WaitUntil(() => timer.Alarm.Calls.Count > 0);
             return (timer.ButtonText, timer.Alarm.Calls.Count);
@@ -355,12 +355,12 @@ public class TimerViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpInitDate.SelectedDate = new DateTimeOffset(TenOClock.Date.AddDays(1))));
+            view => view.dpStartDate.SelectedDate = new DateTimeOffset(TenOClock.Date.AddDays(1))));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_time()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.tpInitTime.SelectedTime = new TimeSpan(9, 0, 0)));
+            view => view.tpStartTime.SelectedTime = new TimeSpan(9, 0, 0)));
 
     [Fact]
     public async Task Error_stays_visible_after_a_clock_update_but_disappears_after_a_successful_start()
@@ -412,7 +412,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         var countdown = await RunInView(new DateTime(2027, month, day, 0, 0, 0), timer =>
         {
             timer.Clock.TimeZone = Berlin;
-            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(2, 30, 0));
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(2, 30, 0));
             return timer.StartThirtyMinutes();
         });
 
@@ -443,7 +443,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         var isRunning = await RunInView(new DateTime(2000, 1, 1, 12, 0, 0), timer =>
         {
             timer.Clock.TimeZone = Berlin;
-            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = TimeSpan.Zero);
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = TimeSpan.Zero);
             TimerDriver.Act(() => timer.View.tbMinutes.Text = minutes);
             timer.ClickStartButton();
             return Task.FromResult(timer.View.IsRunning);
@@ -506,8 +506,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             var clock = new TestClock(now);
             var alarm = new SilentAlarm();
             var view = new TimerView(clock, alarm.Play);
-            view.dpInitDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
-            view.dpInitDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
+            view.dpStartDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
+            view.dpStartDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
             var timer = new TimerDriver(view, clock, alarm, cancellationToken);
             var window = new Window { Content = view };
 
@@ -536,7 +536,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         public bool IsErrorVisible => view.lblDurationError.IsVisible;
 
         public DateTime ReadStart()
-            => view.dpInitDate.SelectedDate!.Value.Date + view.tpInitTime.SelectedTime!.Value;
+            => view.dpStartDate.SelectedDate!.Value.Date + view.tpStartTime.SelectedTime!.Value;
 
         public (string? ButtonText, bool IsCancelled) ReadAlarm()
             => (ButtonText, alarm.Calls.Last().IsCancellationRequested);
