@@ -20,6 +20,8 @@ The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - Test: `/home/linuxbrew/.linuxbrew/bin/dotnet test --solution TimeCalc.slnx`
 - Publish for `linux-x64`: `/home/linuxbrew/.linuxbrew/bin/dotnet publish src/TimeCalc/TimeCalc.csproj -c Release`
 - Publish for `win-x64`: Add `-r win-x64` to the publish command.
+- Keep `NetCoreTargetingPackRoot` (empty) and `AllowMissingPrunePackageData` in the publish properties. Without them, the Homebrew SDK uses its own .NET packs. The Linux app then needs files from Homebrew. This fault causes no warning and no test failure on this computer.
+- After each change to the publish, check the loader: `readelf -l src/TimeCalc/bin/Release/net11.0/linux-x64/publish/TimeCalc | grep interpreter`. The result must contain `/lib64/ld-linux-x86-64.so.2`, and not `linuxbrew`.
 - Check the code style: `/home/linuxbrew/.linuxbrew/bin/dotnet format TimeCalc.slnx --verify-no-changes`. The build does not find each style fault.
 
 `.github/workflows/ci.yml` runs these checks on GitHub. It publishes the app, but it does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
