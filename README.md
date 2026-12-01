@@ -18,32 +18,39 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 
 ### Timer
 
-- The start follows the clock until you change it. The timer then keeps your start until you close the app.
-- Type the hours and the minutes, and press **Start**. The button shows the remaining time. If the start follows the clock, the countdown starts at the exact time of the click.
-- When the time is over, the app plays the alarm sound. After each sound, there is a pause of 10 seconds. Press **Stop** to stop the alarm immediately.
-- The change between summer time and winter time does not change the duration of the timer. If the system clock changes, the remaining time also changes.
-- If you select a start that a clock change skips, the timer uses the offset of winter time. If the selected time occurs two times, the timer uses the second time (winter time).
+- The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, the timer keeps your start until you close the app.
+- Type the hours and the minutes, and press **Start**. If the start follows the clock, the countdown starts at the time of the click, which includes the seconds.
+- During the countdown, the button shows the remaining time. Press this button to cancel the countdown.
+- When the time is over, the app plays the alarm sound. After each sound, there is a pause of 10 seconds. Press **Stop** to stop the alarm immediately. If you close the window during a sound, this sound can continue until its end.
+- The duration can be empty. For example, a timer with the start 14:00 and no duration rings at 14:00. If the end of the timer is not in the future, the alarm starts immediately.
+- The change between summer time and winter time does not change the duration of the timer. If a user or a service sets the system clock to a different time, the remaining time also changes.
+- A clock change can skip a local time. If you select this time as the start, the timer uses the offset from before the change. For example, 02:30 on 2027-03-28 means 03:30 in the time zone `Europe/Berlin`. If the selected time occurs two times, the timer uses the second time.
 
 ### Limits
 
-- The result must be in the range of the date picker. This range starts 100 years before the current year and ends 100 years after it. If the result is out of range, the app shows `Duration out of range`. Calc then keeps its last end, and the timer does not start.
-- Text that is not a whole number has no effect.
+These rules apply to Calc and the timer:
+
+- Each duration field can be empty or contain a whole number. An empty field counts as 0. The number can be negative or larger than 59. The language settings of the system define the minus sign.
+- The result must be in the range of the date picker. This range starts 100 years before the current year and ends 100 years after it.
+- If a field contains different text, or if the result is out of range, the app shows `Invalid duration`. Calc then keeps its last end, and the timer does not start. Calc also shows this text if you type only a minus sign.
 - If you open a picker before midnight and accept its old value after midnight, the start can have the wrong date. Check the date before you press **Start**.
 
 ## Requirements
 
 To build the app, you need the .NET SDK 11.0.100 or a later .NET SDK 11.0. `global.json` selects the SDK.
 
+On Linux, the app can need more system libraries. Before the CI starts the app on Ubuntu, it installs `libice6`, `libsm6` and `libfontconfig1`. Nobody tested the app without these libraries.
+
 The alarm uses a sound player and a sound file of the operating system:
 
 | Operating system | Player | Sound file |
 | --- | --- | --- |
-| Linux | `paplay` or `pw-play` | `complete.oga` or `bell.oga` in `/usr/share/sounds/freedesktop/stereo`, or `/usr/share/sounds/alsa/Front_Center.wav` |
-| Linux, if the other players fail | `aplay` | `/usr/share/sounds/alsa/Front_Center.wav` |
-| Windows | Windows PowerShell | `Media\chimes.wav` in the Windows directory |
-| macOS | `afplay` | `/System/Library/Sounds/Glass.aiff` |
+| Linux | `/usr/bin/paplay` or `/usr/bin/pw-play` | `complete.oga` or `bell.oga` in `/usr/share/sounds/freedesktop/stereo`, or `/usr/share/sounds/alsa/Front_Center.wav` |
+| Linux, if the other players fail | `/usr/bin/aplay` | `/usr/share/sounds/alsa/Front_Center.wav` |
+| Windows | Windows PowerShell in the Windows directory | `Media\chimes.wav` in the Windows directory |
+| macOS | `/usr/bin/afplay` | `/System/Library/Sounds/Glass.aiff` |
 
-If no player is successful, the alarm has no sound. The button still shows **Stop**.
+The app uses only these paths. Thus, it cannot start a program with the same name from a different directory. If no player is successful, the alarm has no sound. The button still shows **Stop**.
 
 ## Build, run and test
 
@@ -56,7 +63,13 @@ dotnet test --solution TimeCalc.slnx
 dotnet format TimeCalc.slnx --verify-no-changes
 ```
 
-The last command checks the code style. The tests do not play a sound.
+The last command checks the code style. The tests use xUnit v3 on Microsoft.Testing.Platform. They do not play a sound.
+
+This command runs only one test class:
+
+```bash
+dotnet test --project tests/TimeCalc.Tests/TimeCalc.Tests.csproj --filter-class TimeCalc.Tests.CountdownTests
+```
 
 ## Publish
 
@@ -66,6 +79,8 @@ dotnet publish src/TimeCalc/TimeCalc.csproj -c Release -r win-x64
 ```
 
 Without `-r`, the command publishes for `linux-x64`. The app is in `src/TimeCalc/bin/Release/net11.0/<runtime>/publish/`. It is one executable file that contains the .NET runtime. The directory can also contain `.pdb` files. The app does not need them.
+
+Use only `dotnet publish` to publish the app. The project applies its publish settings only to this command. These settings also select the official .NET packs. Without this selection, a Linux app from a Homebrew SDK needs files from Homebrew ([ADR-262e](docs/adr/ADR-262e-the-publish-uses-the-official-dotnet-packs.md)).
 
 | System | Tests before the first CI run |
 | --- | --- |
@@ -77,7 +92,7 @@ Without `-r`, the command publishes for `linux-x64`. The app is in `src/TimeCalc
 
 ```text
 src/TimeCalc/
-  Views/                  Calc and Timer, each with its code-behind
+  Views/                  Calc and Timer, and the range of their date pickers
   DateTimeCalculator.cs   Calculations with dates, times and time zones
   Countdown.cs            Expiry and text of the countdown
   AlertSound.cs           Selection and control of the sound player
@@ -85,15 +100,17 @@ tests/TimeCalc.Tests/     Unit tests, headless UI tests and process tests
 docs/adr/                 Records of the technical decisions
 ```
 
-The app has only two small views. Thus, it uses code-behind, and not MVVM or a dependency injection container. The date, countdown and sound code is in classes that do not use Avalonia, so unit tests can call it directly. The constructor of the timer view gets the clock (`TimeProvider`) and the function that plays the alarm. Thus, the tests control the time and use a silent alarm.
+The app has only two small views. Thus, it uses code-behind, and not MVVM or a dependency injection container. With code-behind, the C# file of a view contains its event handlers. The date, countdown and sound code is in classes that do not use Avalonia, so unit tests can call it directly. The constructor of the timer view gets the clock (`TimeProvider`) and the function that plays the alarm. Thus, the tests control the time and use a silent alarm.
 
 There are three types of tests:
 
-- Unit tests check the calculations, the countdown and the selection of the sound player. They are the default.
-- Headless UI tests check the interaction between the controls. For example, Avalonia sends a `TextChanged` event later than a picker event.
-- Process tests check that a stop kills the player process. They start only `sleep`, or `ping` on Windows.
+- Unit tests check the calculations, the countdown and the selection of the sound player. Use unit tests by default.
+- Headless UI tests use the real controls without a screen. Use them only for faults between controls. This includes a control that uses the clock or the alarm ([ADR-9097](docs/adr/ADR-9097-headless-ui-tests-cover-only-faults-between-controls.md)).
+- Process tests check the sequence of the players, the errors and the stop of a player process. They start only `sleep`, or `ping` on Windows.
 
-The [decision records](docs/adr/README.md) give the reasons for the important technical decisions.
+For example, the headless UI tests check the late `TextChanged` event. If you select an end, Calc writes the duration to its two text fields. Avalonia sends the `TextChanged` events for these fields later than the picker event. Without a check, Calc then calculates a new end and replaces your end. Thus, Calc remembers the last two texts that it processed. It ignores an event if the texts are the same.
+
+The [decision records](docs/adr/README.md) give the reasons for some important technical decisions.
 
 ## CI
 

@@ -1,6 +1,7 @@
 # Architecture decision records
 
-This directory holds one record for each technical decision. Each record gives the problem, the options and the reason
+This directory holds records of important technical decisions. Not each decision has a record. Each record contains
+one decision. It gives the problem, the options and the reason
 for the decision.
 
 The `status` field shows if a record is binding:

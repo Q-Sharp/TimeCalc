@@ -9,7 +9,7 @@ TimeCalc is a small Avalonia desktop app for `net11.0`. It has code for Linux, W
 `TimeCalc.slnx` contains two projects:
 
 - `src/TimeCalc/` is the app.
-- `tests/TimeCalc.Tests/` contains unit tests and headless UI tests. They use xUnit v3 on Microsoft.Testing.Platform.
+- `tests/TimeCalc.Tests/` contains unit tests, headless UI tests and process tests. They use xUnit v3 on Microsoft.Testing.Platform.
 
 ## Build, Run, Test & Publish
 
@@ -47,6 +47,7 @@ The paths in this section start at `src/TimeCalc/`.
 - `DateTimeCalculator.AddDuration` counts empty text as 0. It returns `null` if different text is not a whole number. It also returns `null` if the result is outside the range of the date picker. The view then shows `Invalid duration`. Calc keeps its last end time, and the timer does not start.
 - `AlertSound.cs` plays the alarm sound one time. `SelectCommands` returns the players and their files in sequence. The first player that is successful ends the sequence. If no player is successful, there is no sound. After a cancellation, `PlayFirstAsync` kills the player process and does not start a different player. Its tests start only `sleep`, or `ping` on Windows.
   - Windows: PowerShell plays `chimes.wav`. Both have a full path in the Windows directory.
+  - Linux and macOS: All the players have a full path in `/usr/bin`. Without a path, .NET searches the app directory and the current directory before `PATH`.
   - macOS: `afplay` plays `Glass.aiff`.
   - Linux: `paplay` and `pw-play` use each sound file that exists. `aplay` is last and uses only the `.wav` file, because it can play an `.oga` file as noise.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
@@ -54,7 +55,8 @@ The paths in this section start at `src/TimeCalc/`.
 
 ## Tests
 
-- Unit tests are the default. Use a headless UI test only for a fault in the interaction between controls.
+- Use unit tests by default. Use a headless UI test only for a fault between controls. This includes a control that uses the clock or the alarm.
+- Process tests check the sequence of the players, the errors and the stop of a player process.
 - All headless UI tests are in one xUnit collection and use one `HeadlessUnitTestSession`. Parallel sessions fail, because they share the global dispatcher.
 - Stop the session with `DisposeAsync`. `Dispose` can block the test process.
 - An asynchronous `Dispatch` lambda must return a value. If it does not, a failed assertion can stay hidden. Put the assertions after the `Dispatch` call.
@@ -62,6 +64,6 @@ The paths in this section start at `src/TimeCalc/`.
 
 ## Technical Decisions
 
-- `docs/adr/` holds one record per technical decision. Before you change the architecture, the target framework, a dependency or the build and test setup, check the records. `docs/adr/README.md` gives the commands that list them.
+- `docs/adr/` holds records of important technical decisions. Each record contains one decision. Not each decision has a record. Before you change the architecture, the target framework, a dependency or the build and test setup, check the records. `docs/adr/README.md` gives the commands that list them.
 - Use the `adr` skill to write, change or supersede a record. A record stays `proposed` until the user approves it.
 - Use the `asd-ste100` skill in Strict mode for each record.
