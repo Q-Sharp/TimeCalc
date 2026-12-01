@@ -30,8 +30,8 @@ internal static class DateTimeCalculator
 
     public static (int Hours, int Minutes) AbsoluteDifference(DateTime start, DateTime end)
     {
-        var diff = end - start;
-        return ((int)Math.Abs(diff.TotalHours), Math.Abs(diff.Minutes));
+        var difference = (end - start).Duration();
+        return ((int)difference.TotalHours, difference.Minutes);
     }
 
     private static TimeSpan GetUtcOffset(DateTime localTime, TimeZoneInfo timeZone)

@@ -9,13 +9,13 @@ internal static class AlertSound
     private const string Aplay = "/usr/bin/aplay";
 
     private static readonly string[] LinuxSounds =
-    {
+    [
         "/usr/share/sounds/freedesktop/stereo/complete.oga",
         "/usr/share/sounds/freedesktop/stereo/bell.oga",
         "/usr/share/sounds/alsa/Front_Center.wav",
-    };
+    ];
 
-    private static readonly string[] LinuxPlayers = { "/usr/bin/paplay", "/usr/bin/pw-play", Aplay };
+    private static readonly string[] LinuxPlayers = ["/usr/bin/paplay", "/usr/bin/pw-play", Aplay];
 
     private static readonly OSPlatform CurrentPlatform =
         OperatingSystem.IsWindows() ? OSPlatform.Windows
