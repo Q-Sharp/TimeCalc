@@ -43,7 +43,7 @@ public class AlertSoundProcessTests
         using var processes = new WaitingProcesses();
 
         await AlertSound.PlayFirstAsync(
-            [("timecalc-missing-player", ""), WaitingProcesses.Wait(1), WaitingProcesses.Wait(1)],
+            [("/usr/bin/timecalc-missing-player", ""), WaitingProcesses.Wait(1), WaitingProcesses.Wait(1)],
             processes.Start,
             TestContext.Current.CancellationToken);
 
