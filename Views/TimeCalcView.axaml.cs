@@ -54,11 +54,11 @@ public partial class TimeCalcView : UserControl
         _init = Compose(dpInitDate, tpInitTime);
         _result = Compose(dpResultDate, tpResultTime);
 
-        var diff = _result - _init;
+        var (hours, minutes) = DateTimeCalculator.AbsoluteDifference(_init, _result);
 
         _lock = true;
-        tbHours.Text = ((int)Math.Abs(diff.TotalHours)).ToString();
-        tbMinutes.Text = Math.Abs(diff.Minutes).ToString();
+        tbHours.Text = hours.ToString();
+        tbMinutes.Text = minutes.ToString();
         _lock = false;
     }
 
@@ -67,17 +67,9 @@ public partial class TimeCalcView : UserControl
         if (_lock)
             return;
 
-        var result = Init;
-
-        if (int.TryParse(tbHours.Text, out var parsedHours))
-            result = result.AddHours(parsedHours);
-
-        if (int.TryParse(tbMinutes.Text, out var parsedMins))
-            result = result.AddMinutes(parsedMins);
-
-        Result = result;
+        Result = DateTimeCalculator.AddDuration(Init, tbHours.Text, tbMinutes.Text);
     }
 
     private static DateTime Compose(DatePicker datePicker, TimePicker timePicker)
-        => (datePicker.SelectedDate?.Date ?? DateTime.Today) + (timePicker.SelectedTime ?? TimeSpan.Zero);
+        => DateTimeCalculator.Compose(datePicker.SelectedDate?.Date, timePicker.SelectedTime, DateTime.Today);
 }

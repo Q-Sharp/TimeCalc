@@ -1,0 +1,115 @@
+using System.Globalization;
+using Xunit;
+
+namespace TimeCalc.Tests;
+
+public class DateTimeCalculatorTests
+{
+    private static readonly DateTime Start = new(2026, 12, 1, 10, 0, 45);
+    private static readonly DateTime Today = new(2026, 12, 5);
+
+    public DateTimeCalculatorTests()
+        => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+    [Fact]
+    public void Compose_adds_the_time_with_seconds_to_the_date()
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 10, 0, 45),
+            DateTimeCalculator.Compose(new DateTime(2026, 12, 1), new TimeSpan(10, 0, 45), Today));
+
+    [Fact]
+    public void Compose_uses_today_without_a_date()
+        => Assert.Equal(
+            new DateTime(2026, 12, 5, 10, 0, 45),
+            DateTimeCalculator.Compose(null, new TimeSpan(10, 0, 45), Today));
+
+    [Fact]
+    public void Compose_uses_midnight_without_a_time()
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 0, 0, 0),
+            DateTimeCalculator.Compose(new DateTime(2026, 12, 1), null, Today));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("1.5")]
+    [InlineData("abc")]
+    [InlineData("2147483648")]
+    public void AddDuration_ignores_invalid_hours_but_adds_the_minutes(string? hours)
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 10, 5, 45),
+            DateTimeCalculator.AddDuration(Start, hours, "5"));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("1.5")]
+    [InlineData("abc")]
+    [InlineData("2147483648")]
+    public void AddDuration_ignores_invalid_minutes_but_adds_the_hours(string? minutes)
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, 15, 0, 45),
+            DateTimeCalculator.AddDuration(Start, "5", minutes));
+
+    [Theory]
+    [InlineData(" 5 ", 15)]
+    [InlineData("+5", 15)]
+    [InlineData("-5", 5)]
+    public void AddDuration_accepts_hours_with_spaces_and_signs(string hours, int expectedHour)
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, expectedHour, 0, 45),
+            DateTimeCalculator.AddDuration(Start, hours, null));
+
+    [Theory]
+    [InlineData(" 5 ", 10, 5)]
+    [InlineData("+5", 10, 5)]
+    [InlineData("-5", 9, 55)]
+    [InlineData("90", 11, 30)]
+    public void AddDuration_accepts_minutes_with_spaces_signs_and_more_than_59(
+        string minutes, int expectedHour, int expectedMinute)
+        => Assert.Equal(
+            new DateTime(2026, 12, 1, expectedHour, expectedMinute, 45),
+            DateTimeCalculator.AddDuration(Start, null, minutes));
+
+    [Fact]
+    public void AddDuration_throws_for_100000000_hours()
+        => Assert.Throws<ArgumentOutOfRangeException>(
+            () => DateTimeCalculator.AddDuration(Start, "100000000", null));
+
+    [Fact]
+    public void AddDuration_adds_the_hours_before_the_minutes()
+        => Assert.Throws<ArgumentOutOfRangeException>(
+            () => DateTimeCalculator.AddDuration(new DateTime(9999, 12, 31, 23, 0, 0), "1", "-30"));
+
+    [Fact]
+    public void AddDuration_uses_the_negative_sign_of_the_current_culture()
+    {
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("de-DE").Clone();
+        culture.NumberFormat.NegativeSign = "~";
+        CultureInfo.CurrentCulture = culture;
+
+        Assert.Equal(
+            new DateTime(2026, 12, 1, 5, 0, 45),
+            DateTimeCalculator.AddDuration(Start, "~5", null));
+        Assert.Equal(
+            new DateTime(2026, 12, 1, 9, 55, 45),
+            DateTimeCalculator.AddDuration(Start, null, "~5"));
+    }
+
+    public static TheoryData<DateTime, int, int> Differences => new()
+    {
+        { new DateTime(2026, 12, 1, 10, 0, 45), 0, 0 },
+        { new DateTime(2026, 12, 1, 12, 30, 45), 2, 30 },
+        { new DateTime(2026, 12, 1, 8, 0, 45), 2, 0 },
+        { new DateTime(2026, 12, 2, 12, 15, 45), 26, 15 },
+        { new DateTime(2026, 12, 1, 8, 29, 46), 1, 30 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Differences))]
+    public void AbsoluteDifference_has_no_sign_and_ignores_seconds(
+        DateTime end, int expectedHours, int expectedMinutes)
+        => Assert.Equal(
+            (expectedHours, expectedMinutes),
+            DateTimeCalculator.AbsoluteDifference(Start, end));
+}
