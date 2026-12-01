@@ -1,10 +1,11 @@
+using System.Globalization;
 using Avalonia.Controls;
 
 namespace TimeCalc.Views;
 
 public partial class TimeCalcView : UserControl
 {
-    private bool _lock;
+    private bool _ignorePickerEvents;
     private DateTime _init;
     private DateTime _result;
     private (string? Hours, string? Minutes) _handledDuration;
@@ -15,10 +16,10 @@ public partial class TimeCalcView : UserControl
         set
         {
             _init = value;
-            _lock = true;
+            _ignorePickerEvents = true;
             dpInitDate.SelectedDate = new DateTimeOffset(value.Date);
             tpInitTime.SelectedTime = value.TimeOfDay;
-            _lock = false;
+            _ignorePickerEvents = false;
         }
     }
 
@@ -28,10 +29,10 @@ public partial class TimeCalcView : UserControl
         set
         {
             _result = value;
-            _lock = true;
+            _ignorePickerEvents = true;
             dpResultDate.SelectedDate = new DateTimeOffset(value.Date);
             tpResultTime.SelectedTime = value.TimeOfDay;
-            _lock = false;
+            _ignorePickerEvents = false;
         }
     }
 
@@ -50,7 +51,7 @@ public partial class TimeCalcView : UserControl
 
     private void Picker_Changed()
     {
-        if (_lock)
+        if (_ignorePickerEvents)
             return;
 
         _init = Compose(dpInitDate, tpInitTime);
@@ -58,8 +59,8 @@ public partial class TimeCalcView : UserControl
 
         var (hours, minutes) = DateTimeCalculator.AbsoluteDifference(_init, _result);
 
-        tbHours.Text = hours.ToString();
-        tbMinutes.Text = minutes.ToString();
+        tbHours.Text = hours.ToString(CultureInfo.CurrentCulture);
+        tbMinutes.Text = minutes.ToString(CultureInfo.CurrentCulture);
         _handledDuration = (tbHours.Text, tbMinutes.Text);
     }
 
