@@ -81,6 +81,121 @@ public class TimerViewTests(HeadlessFixture fixture)
         Assert.Equal(TenOClock, start);
     }
 
+    [Fact]
+    public async Task Alarm_plays_again_after_a_pause_of_ten_seconds()
+    {
+        var calls = await RunInView(TenOClock, async timer =>
+        {
+            await timer.ExpireThirtyMinutes();
+            await timer.WaitForPause();
+            var callsAtStart = timer.Alarm.Calls.Count;
+
+            timer.Clock.Now += TimeSpan.FromMilliseconds(9_999);
+            await timer.WaitForPossibleUpdates();
+            var callsBeforeEndOfPause = timer.Alarm.Calls.Count;
+
+            timer.Clock.Now += TimeSpan.FromMilliseconds(1);
+            await timer.WaitUntil(() => timer.Alarm.Calls.Count > callsBeforeEndOfPause);
+            return (callsAtStart, callsBeforeEndOfPause, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal((1, 1, 2), calls);
+    }
+
+    [Fact]
+    public async Task Stop_cancels_the_alarm_while_the_sound_plays()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            timer.Alarm.Sound = token => Task.Delay(Timeout.InfiniteTimeSpan, token);
+            await timer.ExpireThirtyMinutes();
+            var operating = timer.ReadAlarm();
+
+            timer.ClickStartButton();
+            return (operating, timer.ReadAlarm());
+        });
+
+        Assert.Equal((("Stop", false), ("Start", true)), result);
+    }
+
+    [Fact]
+    public async Task Stop_cancels_the_alarm_during_the_pause()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            await timer.ExpireThirtyMinutes();
+            await timer.WaitForPause();
+            var operating = timer.ReadAlarm();
+
+            timer.ClickStartButton();
+            var stopped = timer.ReadAlarm();
+
+            timer.Clock.Now += TimeSpan.FromSeconds(10);
+            await timer.WaitForPossibleUpdates();
+            return (operating, stopped, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal((("Stop", false), ("Start", true), 1), result);
+    }
+
+    [Fact]
+    public async Task Start_field_does_not_change_while_the_alarm_operates()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            await timer.ExpireThirtyMinutes();
+            timer.Clock.Now += TimeSpan.FromMinutes(2);
+            await timer.WaitForPossibleUpdates();
+            return (timer.ButtonText, timer.ReadStart());
+        });
+
+        Assert.Equal(("Stop", TenOClock), result);
+    }
+
+    [Fact]
+    public async Task Old_alarm_does_not_change_a_new_countdown()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var sound = new TaskCompletionSource();
+            timer.Alarm.Sound = _ => sound.Task;
+            await timer.ExpireThirtyMinutes();
+            timer.ClickStartButton();
+
+            var countdown = await timer.StartThirtyMinutes();
+            sound.SetResult();
+            await timer.WaitForPossibleUpdates();
+
+            timer.Clock.Now += TimeSpan.FromMinutes(10);
+            await timer.WaitUntil(() => timer.ButtonText != countdown);
+            return (countdown, timer.ButtonText, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal(("00:30:00", "00:20:00", 1), result);
+    }
+
+    [Fact]
+    public async Task Old_alarm_does_not_change_a_new_alarm()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var sound = new TaskCompletionSource();
+            timer.Alarm.Sound = _ => sound.Task;
+            await timer.ExpireThirtyMinutes();
+            timer.ClickStartButton();
+
+            await timer.ExpireThirtyMinutes();
+            sound.SetResult();
+            await timer.WaitForPossibleUpdates();
+            var operating = timer.ReadAlarm();
+
+            timer.ClickStartButton();
+            return (operating, timer.ReadAlarm(), timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal((("Stop", false), ("Start", true), 2), result);
+    }
+
     private Task<T> RunInView<T>(DateTime now, Func<TimerDriver, Task<T>> test)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -88,8 +203,9 @@ public class TimerViewTests(HeadlessFixture fixture)
         return fixture.Session.Dispatch<T>(async () =>
         {
             var clock = new TestClock(now);
-            var view = new TimerView(clock, _ => Task.CompletedTask);
-            var timer = new TimerDriver(view, clock, cancellationToken);
+            var alarm = new SilentAlarm();
+            var view = new TimerView(clock, alarm.Play);
+            var timer = new TimerDriver(view, clock, alarm, cancellationToken);
             var window = new Window { Content = view };
 
             try
@@ -107,13 +223,19 @@ public class TimerViewTests(HeadlessFixture fixture)
         }, cancellationToken);
     }
 
-    private sealed class TimerDriver(TimerView view, TestClock clock, CancellationToken cancellationToken)
+    private sealed class TimerDriver(
+        TimerView view, TestClock clock, SilentAlarm alarm, CancellationToken cancellationToken)
     {
         public TimerView View => view;
         public TestClock Clock => clock;
+        public SilentAlarm Alarm => alarm;
+        public string? ButtonText => view.btnStart.Content as string;
 
         public DateTime ReadStart()
             => view.dpInitDate.SelectedDate!.Value.Date + view.tpInitTime.SelectedTime!.Value;
+
+        public (string? ButtonText, bool IsCancelled) ReadAlarm()
+            => (ButtonText, alarm.Calls.Last().IsCancellationRequested);
 
         public static void Act(Action action)
         {
@@ -128,9 +250,19 @@ public class TimerViewTests(HeadlessFixture fixture)
         {
             Act(() => view.tbMinutes.Text = "30");
             ClickStartButton();
-            await WaitUntil(() => view.btnStart.Content is not "Start");
-            return view.btnStart.Content as string;
+            await WaitUntil(() => ButtonText != "Start");
+            return ButtonText;
         }
+
+        public async Task ExpireThirtyMinutes()
+        {
+            var calls = alarm.Calls.Count;
+            await StartThirtyMinutes();
+            clock.Now += TimeSpan.FromMinutes(30);
+            await WaitUntil(() => alarm.Calls.Count > calls);
+        }
+
+        public Task WaitForPause() => WaitUntil(() => clock.HasPendingTimer);
 
         public async Task WaitUntil(Func<bool> condition)
         {
