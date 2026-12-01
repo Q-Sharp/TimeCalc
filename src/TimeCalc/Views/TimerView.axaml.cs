@@ -96,12 +96,9 @@ public partial class TimerView : UserControl
             : ToUtc(DateTimeCalculator.Compose(
                 dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, _timeProvider.GetLocalNow().Date));
 
+        var (min, max) = dpInitDate.GetLimits();
         var endUtc = DateTimeCalculator.AddDuration(
-            startUtc,
-            tbHours.Text,
-            tbMinutes.Text,
-            ToUtc(dpInitDate.MinYear.Date),
-            ToUtc(dpInitDate.MaxYear.Date.AddDays(1).AddMinutes(-1)));
+            startUtc, tbHours.Text, tbMinutes.Text, ToUtc(min), ToUtc(max));
 
         lblDurationError.IsVisible = endUtc is null;
 
