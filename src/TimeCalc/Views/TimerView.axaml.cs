@@ -118,6 +118,8 @@ public partial class TimerView : UserControl
         _alarm?.Cancel();
         _alarm = null;
         btnStart.Content = "Start";
+        _startFollowsClock = true;
+        UpdateStart();
     }
 
     private void Timer_Tick(object? sender, EventArgs e)

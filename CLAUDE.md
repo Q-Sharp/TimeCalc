@@ -35,7 +35,7 @@ The paths in this section start at `src/TimeCalc/`.
 - `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time. It uses local clock times and full minutes.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
-    - The start follows the clock until the user changes it. While the countdown or the alarm operates, the clock does not change the start. `_updatingStart` shows that the view, and not the user, changes the pickers.
+    - The start follows the clock until the user changes it. After a stop of the countdown or the alarm, it follows the clock again. While the countdown or the alarm operates, the clock does not change the start. `_updatingStart` shows that the view, and not the user, changes the pickers.
     - The view calculates the end and the remaining time in UTC. Thus, a change to summer time or winter time does not change the duration. If the system clock changes, the remaining time also changes.
     - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset from before the change. If this time occurs two times, the timer uses the second time.
     - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
