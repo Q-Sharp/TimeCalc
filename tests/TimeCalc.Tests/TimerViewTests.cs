@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -199,6 +200,61 @@ public class TimerViewTests(HeadlessFixture fixture)
     }
 
     [Fact]
+    public async Task Alarm_traces_an_unexpected_error_and_plays_again_after_the_pause()
+    {
+        using var output = new StringWriter();
+        using var listener = new TextWriterTraceListener(output);
+        Trace.Listeners.Add(listener);
+
+        try
+        {
+            var result = await RunInView(TenOClock, async timer =>
+            {
+                timer.Alarm.Sound = _ => throw new InvalidOperationException("Unexpected alarm error");
+                await timer.ExpireThirtyMinutes();
+                await timer.WaitForPause();
+
+                timer.Clock.Now += TimeSpan.FromSeconds(10);
+                await timer.WaitUntil(() => timer.Alarm.Calls.Count > 1);
+                var operating = timer.ReadAlarm();
+
+                timer.ClickStartButton();
+                return (operating, timer.ReadAlarm(), timer.Alarm.Calls.Count);
+            });
+
+            Assert.Multiple(
+                () => Assert.Contains("Unexpected alarm error", output.ToString()),
+                () => Assert.Equal((("Stop", false), ("Start", true), 2), result));
+        }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
+    }
+
+    [Fact]
+    public async Task Stopped_alarm_disposes_its_cancellation_source_after_the_last_sound()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var sound = new TaskCompletionSource();
+            timer.Alarm.Sound = _ => sound.Task;
+            await timer.ExpireThirtyMinutes();
+            var token = timer.Alarm.Calls.Last();
+
+            timer.ClickStartButton();
+            await timer.WaitForPossibleUpdates();
+            var isDisposedDuringSound = IsSourceDisposed(token);
+
+            sound.SetResult();
+            await timer.WaitUntil(() => IsSourceDisposed(token));
+            return (isDisposedDuringSound, IsSourceDisposed(token));
+        });
+
+        Assert.Equal((false, true), result);
+    }
+
+    [Fact]
     public async Task Timer_does_not_start_with_a_duration_out_of_range()
     {
         var result = await RunInView(TenOClock, async timer =>
@@ -334,6 +390,19 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal(expected, isRunning);
+    }
+
+    private static bool IsSourceDisposed(CancellationToken token)
+    {
+        try
+        {
+            _ = token.WaitHandle;
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
     }
 
     private async Task<bool> IsErrorVisibleAfter(Action<TimerView> change)

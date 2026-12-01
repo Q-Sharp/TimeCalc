@@ -33,12 +33,13 @@ The paths in this section start at `src/TimeCalc/`.
     - The view calculates the end and the remaining time in UTC. Thus, a change to summer time or winter time does not change the duration. If the system clock changes, the remaining time also changes.
     - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset of winter time. If this time occurs two times, the timer uses the second time (winter time).
     - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
+    - `RunAlarmAsync` creates this source and disposes of it after the last sound. Its code continues on the UI thread, where Stop cancels the source. The view writes each unexpected error to `Trace`. After the pause, the view plays the sound again.
     - The internal constructor gets the clock and the function that plays the sound. The app uses `AlertSound`. Each test must use a silent function, because no test can play a sound.
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
 - The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
 - `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
 - `DateTimeCalculator.AddDuration` returns `null` if the result is outside the range of the date picker. The view then shows `Duration out of range`. Calc keeps its last end time, and the timer does not start.
-- `AlertSound.cs` plays the alarm sound one time. `SelectCommands` returns the players and their files in sequence. The first player that is successful ends the sequence. If no player is successful, there is no sound.
+- `AlertSound.cs` plays the alarm sound one time. `SelectCommands` returns the players and their files in sequence. The first player that is successful ends the sequence. If no player is successful, there is no sound. After a cancellation, `PlayFirstAsync` kills the player process and does not start a different player. Its tests start only `sleep`, or `ping` on Windows.
   - Windows: PowerShell plays `chimes.wav`. Both have a full path in the Windows directory.
   - macOS: `afplay` plays `Glass.aiff`.
   - Linux: `paplay` and `pw-play` use each sound file that exists. `aplay` is last and uses only the `.wav` file, because it can play an `.oga` file as noise.
