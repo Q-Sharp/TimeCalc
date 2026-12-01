@@ -55,9 +55,15 @@ public partial class TimerView : UserControl
 
     private void Start_Changed()
     {
-        if (!_updatingStart)
-            _startFollowsClock = false;
+        if (_updatingStart)
+            return;
+
+        _startFollowsClock = false;
+        lblDurationError.IsVisible = false;
     }
+
+    private void Duration_TextChanged(object? sender, TextChangedEventArgs e)
+        => lblDurationError.IsVisible = false;
 
     private void UpdateStart()
     {
@@ -89,8 +95,19 @@ public partial class TimerView : UserControl
             ? now.DateTime
             : DateTimeCalculator.Compose(dpInitDate.SelectedDate?.Date, tpInitTime.SelectedTime, now.Date);
 
-        _timerEnd = DateTimeCalculator.AddDuration(start, tbHours.Text, tbMinutes.Text);
+        var end = DateTimeCalculator.AddDuration(
+            start,
+            tbHours.Text,
+            tbMinutes.Text,
+            dpInitDate.MinYear.Date,
+            dpInitDate.MaxYear.Date.AddDays(1).AddMinutes(-1));
 
+        lblDurationError.IsVisible = end is null;
+
+        if (end is null)
+            return;
+
+        _timerEnd = end.Value;
         _timer.Start();
     }
 

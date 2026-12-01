@@ -87,10 +87,97 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         Assert.Equal((0L, 0L), result);
     }
 
+    [Fact]
+    public async Task Duration_out_of_range_does_not_change_the_end()
+    {
+        var end = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            Act(() => view.tbHours.Text = "100000000");
+            return ReadEnd(view);
+        });
+
+        Assert.Equal(new DateTime(2026, 12, 1, 12, 0, 0), end);
+    }
+
+    [Fact]
+    public async Task End_can_be_on_the_last_day_of_the_range()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(10, 0, 0));
+            Act(() => view.dpInitDate.SelectedDate = new DateTimeOffset(new DateTime(2099, 12, 30)));
+            Act(() => view.tbHours.Text = "24");
+            Act(() => view.tbMinutes.Text = "0");
+            return (ReadEnd(view), view.lblDurationError.IsVisible);
+        });
+
+        Assert.Equal((new DateTime(2099, 12, 31, 10, 0, 0), false), result);
+    }
+
+    [Fact]
+    public async Task Error_is_visible_after_a_duration_out_of_range()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            var visibleBefore = view.lblDurationError.IsVisible;
+            Act(() => view.tbHours.Text = "100000000");
+            return (visibleBefore, view.lblDurationError.IsVisible, view.lblDurationError.Text);
+        });
+
+        Assert.Equal((false, true, "Duration out of range"), result);
+    }
+
+    [Fact]
+    public async Task Error_stays_visible_after_a_second_duration_out_of_range()
+        => Assert.True(await IsErrorVisibleAfter(view => view.tbHours.Text = "200000000"));
+
+    [Fact]
+    public async Task Error_disappears_after_a_valid_duration()
+        => Assert.False(await IsErrorVisibleAfter(view => view.tbHours.Text = "3"));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_start_date()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.dpInitDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_start_time()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.tpInitTime.SelectedTime = new TimeSpan(9, 0, 0)));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_end_date()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.dpResultDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+
+    [Fact]
+    public async Task Error_disappears_after_a_change_of_the_end_time()
+        => Assert.False(await IsErrorVisibleAfter(
+            view => view.tpResultTime.SelectedTime = new TimeSpan(13, 0, 0)));
+
+    private async Task<bool> IsErrorVisibleAfter(Action<TimeCalcView> change)
+    {
+        var (visibleBefore, visibleAfter) = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            Act(() => view.tbHours.Text = "100000000");
+            var visibleBeforeChange = view.lblDurationError.IsVisible;
+            Act(() => change(view));
+            return (visibleBeforeChange, view.lblDurationError.IsVisible);
+        });
+
+        Assert.True(visibleBefore);
+        return visibleAfter;
+    }
+
     private Task<T> RunInView<T>(Func<TimeCalcView, T> test)
         => fixture.Session.Dispatch<T>(() =>
         {
             var view = new TimeCalcView();
+            view.dpResultDate.MinYear = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            view.dpResultDate.MaxYear = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero);
             var window = new Window { Content = view };
 
             try

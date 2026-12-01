@@ -9,11 +9,14 @@
                         SelectedTimeChanged="InitTime_Changed" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBox x:Name="tbHours" Width="100" PlaceholderText="hours" />
+            <TextBox x:Name="tbHours" Width="100" PlaceholderText="hours"
+                     TextChanged="Duration_TextChanged" />
             <TextBlock Text="HH" VerticalAlignment="Center" />
-            <TextBox x:Name="tbMinutes" Width="100" PlaceholderText="minutes" />
+            <TextBox x:Name="tbMinutes" Width="100" PlaceholderText="minutes"
+                     TextChanged="Duration_TextChanged" />
             <TextBlock Text="mm" VerticalAlignment="Center" />
         </StackPanel>
+        <TextBlock x:Name="lblDurationError" Text="Duration out of range" IsVisible="False" />
         <Button x:Name="btnStart" Content="Start" Click="btnStart_Click"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
     </StackPanel>

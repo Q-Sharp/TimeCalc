@@ -62,6 +62,7 @@ public partial class TimeCalcView : UserControl
         tbHours.Text = hours.ToString(CultureInfo.CurrentCulture);
         tbMinutes.Text = minutes.ToString(CultureInfo.CurrentCulture);
         _handledDuration = (tbHours.Text, tbMinutes.Text);
+        lblDurationError.IsVisible = false;
     }
 
     private void Duration_TextChanged(object? sender, TextChangedEventArgs e)
@@ -72,7 +73,18 @@ public partial class TimeCalcView : UserControl
             return;
 
         _handledDuration = duration;
-        Result = DateTimeCalculator.AddDuration(Init, tbHours.Text, tbMinutes.Text);
+
+        var end = DateTimeCalculator.AddDuration(
+            Init,
+            tbHours.Text,
+            tbMinutes.Text,
+            dpResultDate.MinYear.Date,
+            dpResultDate.MaxYear.Date.AddDays(1).AddMinutes(-1));
+
+        lblDurationError.IsVisible = end is null;
+
+        if (end is not null)
+            Result = end.Value;
     }
 
     private static DateTime Compose(DatePicker datePicker, TimePicker timePicker)

@@ -5,17 +5,21 @@ internal static class DateTimeCalculator
     public static DateTime Compose(DateTime? date, TimeSpan? time, DateTime today)
         => (date ?? today) + (time ?? TimeSpan.Zero);
 
-    public static DateTime AddDuration(DateTime start, string? hours, string? minutes)
+    public static DateTime? AddDuration(
+        DateTime start, string? hours, string? minutes, DateTime min, DateTime max)
     {
-        var result = start;
+        var totalMinutes = 0L;
 
         if (int.TryParse(hours, out var parsedHours))
-            result = result.AddHours(parsedHours);
+            totalMinutes += parsedHours * 60L;
 
         if (int.TryParse(minutes, out var parsedMinutes))
-            result = result.AddMinutes(parsedMinutes);
+            totalMinutes += parsedMinutes;
 
-        return result;
+        if (totalMinutes < WholeMinutes(min - start) || totalMinutes > WholeMinutes(max - start))
+            return null;
+
+        return start + TimeSpan.FromMinutes(totalMinutes);
     }
 
     public static DateTime TruncateToMinute(DateTime value)
@@ -26,4 +30,6 @@ internal static class DateTimeCalculator
         var diff = end - start;
         return ((int)Math.Abs(diff.TotalHours), Math.Abs(diff.Minutes));
     }
+
+    private static long WholeMinutes(TimeSpan value) => value.Ticks / TimeSpan.TicksPerMinute;
 }
