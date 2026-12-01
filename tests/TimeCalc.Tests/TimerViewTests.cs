@@ -57,6 +57,36 @@ public class TimerViewTests(HeadlessFixture fixture)
     }
 
     [Fact]
+    public async Task Start_field_follows_the_clock_again_after_a_stopped_countdown()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(9, 50, 0));
+            await timer.StartThirtyMinutes();
+            timer.ClickStartButton();
+            return await StartAgainAtThreeOClock(timer);
+        });
+
+        Assert.Equal((new DateTime(2026, 12, 1, 15, 0, 0), "00:30:00"), result);
+    }
+
+    [Fact]
+    public async Task Start_field_follows_the_clock_again_after_a_stopped_alarm()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(9, 50, 0));
+            await timer.StartThirtyMinutes();
+            timer.Clock.Now = new DateTime(2026, 12, 1, 10, 21, 0);
+            await timer.WaitUntil(() => timer.View.btnStart.Content is "Stop");
+            timer.ClickStartButton();
+            return await StartAgainAtThreeOClock(timer);
+        });
+
+        Assert.Equal((new DateTime(2026, 12, 1, 15, 0, 0), "00:30:00"), result);
+    }
+
+    [Fact]
     public async Task Start_field_stops_following_when_only_the_date_changes()
     {
         var start = await RunInView(TenOClock, async timer =>
@@ -494,6 +524,14 @@ public class TimerViewTests(HeadlessFixture fixture)
 
         Assert.True(visibleBefore);
         return visibleAfter;
+    }
+
+    private static async Task<(DateTime Start, string? Countdown)> StartAgainAtThreeOClock(TimerDriver timer)
+    {
+        var threeOClock = new DateTime(2026, 12, 1, 15, 0, 0);
+        timer.Clock.Now = threeOClock;
+        await timer.WaitUntil(() => timer.ReadStart() == threeOClock);
+        return (timer.ReadStart(), await timer.StartThirtyMinutes());
     }
 
     private Task<T> RunInView<T>(DateTime now, Func<TimerDriver, Task<T>> test)
