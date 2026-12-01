@@ -11,7 +11,7 @@ public sealed class HeadlessFixture : IAsyncDisposable
 }
 
 [CollectionDefinition(Name)]
-public sealed class HeadlessCollection : ICollectionFixture<HeadlessFixture>
+public sealed class HeadlessCollectionDefinition : ICollectionFixture<HeadlessFixture>
 {
     public const string Name = "Headless";
 }

@@ -31,8 +31,8 @@ The paths in this section start at `src/TimeCalc/`.
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours/minutes; the Start button doubles as the countdown display. When expired, `AlertSound.Play()` loops every 10 s until the user presses Stop (cancellation via `CancellationTokenSource`, not UI state).
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
-- The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_lock` is `true`, and the view ignores the picker events.
-- `TextChanged` events occur later, so `_lock` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
+- The `Init` and `Result` setters of `TimeCalcView` change the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
+- `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
 - `AlertSound.cs` — platform-dependent alarm playback: PowerShell + `chimes.wav` on Windows, `afplay` on macOS, `paplay`/`pw-play`/`aplay` with freedesktop system sounds on Linux; silently no-ops if nothing is available.
 - Avalonia 12: `TextBox` placeholder property is `PlaceholderText` (the old `Watermark` name is obsolete).
 

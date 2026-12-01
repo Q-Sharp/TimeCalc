@@ -5,7 +5,7 @@ using Xunit;
 
 namespace TimeCalc.Tests;
 
-[Collection(HeadlessCollection.Name)]
+[Collection(HeadlessCollectionDefinition.Name)]
 public class TimeCalcViewTests(HeadlessFixture fixture)
 {
     private static readonly DateTime Day = new(2026, 12, 1);

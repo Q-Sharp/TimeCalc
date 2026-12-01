@@ -6,7 +6,7 @@ using Xunit;
 
 namespace TimeCalc.Tests;
 
-[Collection(HeadlessCollection.Name)]
+[Collection(HeadlessCollectionDefinition.Name)]
 public class TimerViewTests(HeadlessFixture fixture)
 {
     private static readonly DateTime TenOClock = new(2026, 12, 1, 10, 0, 0);
@@ -43,7 +43,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var result = await RunInView(TenOClock, async timer =>
         {
-            timer.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(9, 50, 0));
+            TimerDriver.Act(() => timer.View.tpInitTime.SelectedTime = new TimeSpan(9, 50, 0));
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
             await timer.WaitForPossibleUpdates();
             var start = timer.ReadStart();
@@ -58,7 +58,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var start = await RunInView(TenOClock, async timer =>
         {
-            timer.Act(() => timer.View.dpInitDate.SelectedDate = new DateTimeOffset(new DateTime(2026, 12, 2)));
+            TimerDriver.Act(() => timer.View.dpInitDate.SelectedDate = new DateTimeOffset(new DateTime(2026, 12, 2)));
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
             await timer.WaitForPossibleUpdates();
             return timer.ReadStart();
@@ -94,7 +94,7 @@ public class TimerViewTests(HeadlessFixture fixture)
 
             try
             {
-                timer.Act(window.Show);
+                TimerDriver.Act(window.Show);
                 return await test(timer);
             }
             finally
@@ -116,7 +116,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         public DateTime ReadStart()
             => view.dpInitDate.SelectedDate!.Value.Date + view.tpInitTime.SelectedTime!.Value;
 
-        public void Act(Action action)
+        public static void Act(Action action)
         {
             action();
             Dispatcher.UIThread.RunJobs();
