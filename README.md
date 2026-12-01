@@ -18,7 +18,8 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 
 ### Timer
 
-- The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, the timer keeps your start until you close the app.
+- The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, your start applies to one timer. After you stop the countdown or the alarm, the start follows the clock again.
+- If you open a picker before midnight and accept its old value after midnight, the start can have the wrong date. This can occur if the start follows the clock. Check the date before you press **Start**.
 - Type the hours and the minutes, and press **Start**. If the start follows the clock, the countdown starts at the time of the click, which includes the seconds.
 - During the countdown, the button shows the remaining time. Press this button to cancel the countdown.
 - When the time is over, the app plays the alarm sound. After each sound, there is a pause of 10 seconds. Press **Stop** to stop the alarm immediately. If you close the window during a sound, this sound can continue until its end.
@@ -30,10 +31,9 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 
 These rules apply to Calc and the timer:
 
-- Each duration field can be empty or contain a whole number. An empty field counts as 0. The number can be negative or larger than 59. The language settings of the system define the minus sign.
+- Each duration field can be empty or contain a whole number. An empty field counts as 0. The number can be negative or larger than 59. The language settings of the system define the minus sign. Some languages, for example Swedish, also accept `-`.
 - The result must be in the range of the date picker. This range starts 100 years before the current year and ends 100 years after it.
-- If a field contains different text, or if the result is out of range, the app shows `Invalid duration`. Calc then keeps its last end, and the timer does not start. Calc also shows this text if you type only a minus sign.
-- If you open a picker before midnight and accept its old value after midnight, the start can have the wrong date. Check the date before you press **Start**.
+- If a field contains different text, or if the result is out of range, the app shows `Invalid duration`. Calc then keeps its last end, and the timer does not start. Only a minus sign is also invalid. Calc checks the duration while you type. The timer checks it when you press **Start**.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ The alarm uses a sound player and a sound file of the operating system:
 | Windows | Windows PowerShell in the Windows directory | `Media\chimes.wav` in the Windows directory |
 | macOS | `/usr/bin/afplay` | `/System/Library/Sounds/Glass.aiff` |
 
-The app uses only these paths. Thus, it cannot start a program with the same name from a different directory. If no player is successful, the alarm has no sound. The button still shows **Stop**.
+The app contains no audio library. Thus, the sound depends on these programs and files. The app uses only these paths. Thus, it cannot start a program with the same name from a different directory. If no player is successful, the alarm has no sound. The button still shows **Stop**.
 
 ## Build, run and test
 
@@ -108,7 +108,7 @@ There are three types of tests:
 - Headless UI tests use the real controls without a screen. Use them only for faults between controls. This includes a control that uses the clock or the alarm ([ADR-9097](docs/adr/ADR-9097-headless-ui-tests-cover-only-faults-between-controls.md)).
 - Process tests check the sequence of the players, the errors and the stop of a player process. They start only `sleep`, or `ping` on Windows.
 
-For example, the headless UI tests check the late `TextChanged` event. If you select an end, Calc writes the duration to its two text fields. Avalonia sends the `TextChanged` events for these fields later than the picker event. Without a check, Calc then calculates a new end and replaces your end. Thus, Calc remembers the last two texts that it processed. It ignores an event if the texts are the same.
+For example, the headless UI tests check the late `TextChanged` event. If you select an end, Calc writes the duration to its two text fields. Avalonia sends the `TextChanged` events for these fields later than the picker event. If your end is before the start and there is no check, Calc then replaces your end with an incorrect end. Thus, Calc remembers the last text of each field that it processed. It ignores an event if both texts are the same.
 
 The [decision records](docs/adr/README.md) give the reasons for some important technical decisions.
 
