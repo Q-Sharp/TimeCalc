@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="TimeCalc.csproj" />
+  <Project Path="src/TimeCalc/TimeCalc.csproj" />
   <Project Path="tests/TimeCalc.Tests/TimeCalc.Tests.csproj" />
 </Solution>
