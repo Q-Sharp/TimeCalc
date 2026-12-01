@@ -1,11 +1,8 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace TimeCalc;
 
-/// <summary>
-/// Plays the alarm chime with whatever audio playback the platform provides.
-/// Silently does nothing if no player/sound is available.
-/// </summary>
 internal static class AlertSound
 {
     private static readonly string[] LinuxSounds =
@@ -17,46 +14,58 @@ internal static class AlertSound
 
     private static readonly string[] LinuxPlayers = { "paplay", "pw-play", "aplay" };
 
+    private static readonly OSPlatform CurrentPlatform =
+        OperatingSystem.IsWindows() ? OSPlatform.Windows
+        : OperatingSystem.IsMacOS() ? OSPlatform.OSX
+        : OSPlatform.Linux;
+
     public static void Play()
     {
         try
         {
-            if (OperatingSystem.IsWindows())
-            {
-                TryRun("powershell",
-                    "-NoProfile -Command \"(New-Object Media.SoundPlayer 'C:\\Windows\\Media\\chimes.wav').PlaySync()\"");
-                return;
-            }
+            var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 
-            if (OperatingSystem.IsMacOS())
-            {
-                TryRun("afplay", "/System/Library/Sounds/Glass.aiff");
-                return;
-            }
-
-            var sound = LinuxSounds.FirstOrDefault(File.Exists);
-            if (sound is null)
-                return;
-
-            foreach (var player in LinuxPlayers)
-                if (TryRun(player, sound))
+            foreach (var (player, file) in SelectCommands(CurrentPlatform, windowsDirectory, File.Exists))
+                if (TryRun(CreateStartInfo(CurrentPlatform, player, file)))
                     return;
         }
         catch
         {
-            // no audio available — stay silent
         }
     }
 
-    private static bool TryRun(string command, string arguments)
+    internal static IReadOnlyList<(string Player, string File)> SelectCommands(
+        OSPlatform platform, string windowsDirectory, Func<string, bool> fileExists)
+    {
+        if (platform == OSPlatform.Windows)
+            return [("powershell", @"C:\Windows\Media\chimes.wav")];
+
+        if (platform == OSPlatform.OSX)
+            return [("afplay", "/System/Library/Sounds/Glass.aiff")];
+
+        var sound = LinuxSounds.FirstOrDefault(fileExists);
+
+        return sound is null ? [] : [.. LinuxPlayers.Select(player => (player, sound))];
+    }
+
+    internal static ProcessStartInfo CreateStartInfo(OSPlatform platform, string player, string file)
+    {
+        var arguments = platform == OSPlatform.Windows
+            ? $"-NoProfile -Command \"(New-Object Media.SoundPlayer '{file}').PlaySync()\""
+            : file;
+
+        return new ProcessStartInfo(player, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+    }
+
+    private static bool TryRun(ProcessStartInfo startInfo)
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(command, arguments)
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
+            using var process = Process.Start(startInfo);
 
             if (process is null)
                 return false;
