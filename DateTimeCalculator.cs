@@ -18,6 +18,9 @@ internal static class DateTimeCalculator
         return result;
     }
 
+    public static DateTime TruncateToMinute(DateTime value)
+        => value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMinute));
+
     public static (int Hours, int Minutes) AbsoluteDifference(DateTime start, DateTime end)
     {
         var diff = end - start;

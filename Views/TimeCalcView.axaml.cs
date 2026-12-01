@@ -7,6 +7,7 @@ public partial class TimeCalcView : UserControl
     private bool _lock;
     private DateTime _init;
     private DateTime _result;
+    private (string? Hours, string? Minutes) _handledDuration;
 
     private DateTime Init
     {
@@ -37,8 +38,9 @@ public partial class TimeCalcView : UserControl
     public TimeCalcView()
     {
         InitializeComponent();
-        Init = DateTime.Now;
-        Result = DateTime.Now;
+        var now = DateTimeCalculator.TruncateToMinute(DateTime.Now);
+        Init = now;
+        Result = now;
     }
 
     private void InitDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
@@ -56,20 +58,23 @@ public partial class TimeCalcView : UserControl
 
         var (hours, minutes) = DateTimeCalculator.AbsoluteDifference(_init, _result);
 
-        _lock = true;
         tbHours.Text = hours.ToString();
         tbMinutes.Text = minutes.ToString();
-        _lock = false;
+        _handledDuration = (tbHours.Text, tbMinutes.Text);
     }
 
     private void Duration_TextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (_lock)
+        var duration = (tbHours.Text, tbMinutes.Text);
+
+        if (duration == _handledDuration)
             return;
 
+        _handledDuration = duration;
         Result = DateTimeCalculator.AddDuration(Init, tbHours.Text, tbMinutes.Text);
     }
 
     private static DateTime Compose(DatePicker datePicker, TimePicker timePicker)
-        => DateTimeCalculator.Compose(datePicker.SelectedDate?.Date, timePicker.SelectedTime, DateTime.Today);
+        => DateTimeCalculator.TruncateToMinute(
+            DateTimeCalculator.Compose(datePicker.SelectedDate?.Date, timePicker.SelectedTime, DateTime.Today));
 }
