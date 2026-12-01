@@ -3,6 +3,7 @@
         xmlns:views="using:TimeCalc.Views"
         x:Class="TimeCalc.MainWindow"
         Title="TimeCalc"
+        Icon="/Assets/TimeCalc.ico"
         SizeToContent="Height,Width"
         CanResize="False">
     <TabControl Margin="10">
