@@ -37,7 +37,7 @@ The paths in this section start at `src/TimeCalc/`.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
     - The start follows the clock until the user changes it. While the countdown or the alarm operates, the clock does not change the start. `_updatingStart` shows that the view, and not the user, changes the pickers.
     - The view calculates the end and the remaining time in UTC. Thus, a change to summer time or winter time does not change the duration. If the system clock changes, the remaining time also changes.
-    - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset of winter time. If this time occurs two times, the timer uses the second time (winter time).
+    - The start that the user selects is a local time. If a clock change skips this time, the timer uses the offset from before the change. If this time occurs two times, the timer uses the second time.
     - After the timer expires, the view plays the alarm sound. After each sound, the view waits for 10 seconds. The user presses Stop to stop the alarm. This cancels a `CancellationTokenSource`.
     - `RunAlarmAsync` creates this source and disposes of it after the last sound. Its code continues on the UI thread, where Stop cancels the source. The view writes each unexpected error to `Trace`. After the pause, the view plays the sound again.
     - The internal constructor gets the clock and the function that plays the sound. The app uses `AlertSound`. Each test must use a silent function, because no test can play a sound.

@@ -43,17 +43,35 @@ public class DateTimeCalculatorTests
     public void ToUtc_uses_the_offset_of_the_time_zone(DateTime localTime, DateTime expected)
         => Assert.Equal(expected, DateTimeCalculator.ToUtc(localTime, Berlin));
 
-    [Fact]
-    public void ToUtc_uses_winter_time_for_a_time_that_the_clock_change_skips()
-        => Assert.Equal(
-            new DateTime(2027, 3, 28, 1, 30, 0),
-            DateTimeCalculator.ToUtc(new DateTime(2027, 3, 28, 2, 30, 0), Berlin));
+    public static TheoryData<string, DateTime, DateTime> SkippedTimesInUtc => new()
+    {
+        { "Europe/Berlin", new DateTime(2027, 3, 28, 2, 30, 0), new DateTime(2027, 3, 28, 1, 30, 0) },
+        { "Europe/Dublin", new DateTime(2027, 3, 28, 1, 30, 0), new DateTime(2027, 3, 28, 1, 30, 0) },
+        { "Australia/Lord_Howe", new DateTime(2027, 10, 3, 2, 15, 0), new DateTime(2027, 10, 2, 15, 45, 0) },
+    };
 
-    [Fact]
-    public void ToUtc_uses_winter_time_for_a_time_that_occurs_two_times()
+    [Theory]
+    [MemberData(nameof(SkippedTimesInUtc))]
+    public void ToUtc_uses_the_offset_from_before_the_clock_change_for_a_skipped_time(
+        string timeZone, DateTime localTime, DateTime expected)
         => Assert.Equal(
-            new DateTime(2027, 10, 31, 1, 30, 0),
-            DateTimeCalculator.ToUtc(new DateTime(2027, 10, 31, 2, 30, 0), Berlin));
+            expected,
+            DateTimeCalculator.ToUtc(localTime, TimeZoneInfo.FindSystemTimeZoneById(timeZone)));
+
+    public static TheoryData<string, DateTime, DateTime> RepeatedTimesInUtc => new()
+    {
+        { "Europe/Berlin", new DateTime(2027, 10, 31, 2, 30, 0), new DateTime(2027, 10, 31, 1, 30, 0) },
+        { "Europe/Dublin", new DateTime(2027, 10, 31, 1, 30, 0), new DateTime(2027, 10, 31, 1, 30, 0) },
+        { "Australia/Lord_Howe", new DateTime(2027, 4, 4, 1, 45, 0), new DateTime(2027, 4, 3, 15, 15, 0) },
+    };
+
+    [Theory]
+    [MemberData(nameof(RepeatedTimesInUtc))]
+    public void ToUtc_uses_the_second_time_for_a_repeated_time(
+        string timeZone, DateTime localTime, DateTime expected)
+        => Assert.Equal(
+            expected,
+            DateTimeCalculator.ToUtc(localTime, TimeZoneInfo.FindSystemTimeZoneById(timeZone)));
 
     [Fact]
     public void ToUtc_returns_the_kind_utc()

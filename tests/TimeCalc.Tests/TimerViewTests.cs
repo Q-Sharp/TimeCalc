@@ -401,7 +401,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     [Theory]
     [InlineData(3, 28)]
     [InlineData(10, 31)]
-    public async Task Selected_start_that_is_skipped_or_occurs_two_times_uses_winter_time(int month, int day)
+    public async Task Selected_start_can_be_a_skipped_or_repeated_time(int month, int day)
     {
         var countdown = await RunInView(new DateTime(2027, month, day, 0, 0, 0), timer =>
         {
