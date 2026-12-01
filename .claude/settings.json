@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "asd-ste100-skill": {
+      "source": {
+        "source": "github",
+        "repo": "danyuchn/asd-ste100-skill"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "asd-ste100@asd-ste100-skill": true
+  }
+}
