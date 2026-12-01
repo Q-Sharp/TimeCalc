@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using TimeCalc.Views;
@@ -118,6 +119,29 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         Assert.Equal((new DateTime(2099, 12, 31, 10, 0, 0), false), result);
     }
 
+    public static TheoryData<DateTime, string, DateTime, bool> EndsNearTheLimits => new()
+    {
+        { new DateTime(2099, 12, 31, 23, 29, 0), "30", new DateTime(2099, 12, 31, 23, 59, 0), false },
+        { new DateTime(2099, 12, 31, 23, 29, 0), "31", new DateTime(2099, 12, 31, 23, 29, 0), true },
+        { new DateTime(2000, 1, 1, 0, 30, 0), "-30", new DateTime(2000, 1, 1, 0, 0, 0), false },
+        { new DateTime(2000, 1, 1, 0, 30, 0), "-31", new DateTime(2000, 1, 1, 0, 30, 0), true },
+    };
+
+    [Theory]
+    [MemberData(nameof(EndsNearTheLimits))]
+    public async Task End_changes_at_a_limit_but_not_one_minute_outside_it(
+        DateTime start, string minutes, DateTime expectedEnd, bool isErrorExpected)
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, start, start);
+            Act(() => view.tbMinutes.Text = minutes);
+            return (ReadEnd(view), view.lblDurationError.IsVisible);
+        });
+
+        Assert.Equal((expectedEnd, isErrorExpected), result);
+    }
+
     [Theory]
     [InlineData("100000000")]
     [InlineData("5x")]
@@ -180,6 +204,7 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     private Task<T> RunInView<T>(Func<TimeCalcView, T> test)
         => fixture.Session.Dispatch<T>(() =>
         {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             var view = new TimeCalcView();
             view.dpResultDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
             view.dpResultDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
@@ -203,11 +228,14 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     }
 
     private static void SelectRange(TimeCalcView view, TimeSpan start, TimeSpan end)
+        => SelectRange(view, Day + start, Day + end);
+
+    private static void SelectRange(TimeCalcView view, DateTime start, DateTime end)
     {
-        Act(() => view.dpInitDate.SelectedDate = new DateTimeOffset(Day));
-        Act(() => view.tpInitTime.SelectedTime = start);
-        Act(() => view.dpResultDate.SelectedDate = new DateTimeOffset(Day));
-        Act(() => view.tpResultTime.SelectedTime = end);
+        Act(() => view.dpInitDate.SelectedDate = new DateTimeOffset(start.Date));
+        Act(() => view.tpInitTime.SelectedTime = start.TimeOfDay);
+        Act(() => view.dpResultDate.SelectedDate = new DateTimeOffset(end.Date));
+        Act(() => view.tpResultTime.SelectedTime = end.TimeOfDay);
     }
 
     private static DateTime ReadEnd(TimeCalcView view)

@@ -17,6 +17,7 @@ public class AlertSoundProcessTests
         var hasEnded = await Task.WhenAny(playing, timeLimit) == playing;
 
         Assert.Equal((true, 1, 0), (hasEnded, processes.StartedCount, processes.RunningCount));
+        await playing;
     }
 
     [Fact]

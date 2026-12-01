@@ -217,34 +217,40 @@ public class TimerViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Alarm_traces_an_unexpected_error_and_plays_again_after_the_pause()
     {
-        using var output = new StringWriter();
-        using var listener = new TextWriterTraceListener(output);
-        Trace.Listeners.Add(listener);
-
-        try
+        var (result, output) = await CaptureTrace(() => RunInView(TenOClock, async timer =>
         {
-            var result = await RunInView(TenOClock, async timer =>
-            {
-                timer.Alarm.Sound = _ => throw new InvalidOperationException("Unexpected alarm error");
-                await timer.ExpireThirtyMinutes();
-                await timer.WaitForPause();
+            timer.Alarm.Sound = _ => throw new InvalidOperationException("Unexpected alarm error");
+            await timer.ExpireThirtyMinutes();
+            await timer.WaitForPause();
 
-                timer.Clock.Now += TimeSpan.FromSeconds(10);
-                await timer.WaitUntil(() => timer.Alarm.Calls.Count > 1);
-                var operating = timer.ReadAlarm();
+            timer.Clock.Now += TimeSpan.FromSeconds(10);
+            await timer.WaitUntil(() => timer.Alarm.Calls.Count > 1);
+            var operating = timer.ReadAlarm();
 
-                timer.ClickStartButton();
-                return (operating, timer.ReadAlarm(), timer.Alarm.Calls.Count);
-            });
+            timer.ClickStartButton();
+            return (operating, timer.ReadAlarm(), timer.Alarm.Calls.Count);
+        }));
 
-            Assert.Multiple(
-                () => Assert.Contains("Unexpected alarm error", output.ToString()),
-                () => Assert.Equal((("Stop", false), ("Start", true), 2), result));
-        }
-        finally
+        Assert.Multiple(
+            () => Assert.Contains("Unexpected alarm error", output),
+            () => Assert.Equal((("Stop", false), ("Start", true), 2), result));
+    }
+
+    [Fact]
+    public async Task Stop_while_the_sound_plays_writes_no_error_to_trace()
+    {
+        var result = await CaptureTrace(() => RunInView(TenOClock, async timer =>
         {
-            Trace.Listeners.Remove(listener);
-        }
+            timer.Alarm.Sound = token => Task.Delay(Timeout.InfiniteTimeSpan, token);
+            await timer.ExpireThirtyMinutes();
+            var token = timer.Alarm.Calls.Last();
+
+            timer.ClickStartButton();
+            await timer.WaitUntil(() => IsSourceDisposed(token));
+            return IsSourceDisposed(token);
+        }));
+
+        Assert.Equal((true, ""), result);
     }
 
     [Fact]
@@ -444,6 +450,22 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal(expected, isRunning);
+    }
+
+    private static async Task<(T Result, string Output)> CaptureTrace<T>(Func<Task<T>> test)
+    {
+        using var output = new StringWriter();
+        using var listener = new TextWriterTraceListener(output);
+        Trace.Listeners.Add(listener);
+
+        try
+        {
+            return (await test(), output.ToString());
+        }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
     }
 
     private static bool IsSourceDisposed(CancellationToken token)
