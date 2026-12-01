@@ -85,6 +85,21 @@ public class TimerViewTests(HeadlessFixture fixture)
     }
 
     [Fact]
+    public async Task Stop_ends_the_countdown()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            await timer.StartThirtyMinutes();
+            timer.ClickStartButton();
+            timer.Clock.Now += TimeSpan.FromMinutes(31);
+            await timer.WaitForPossibleUpdates();
+            return (timer.View.IsRunning, timer.ButtonText, timer.Alarm.Calls.Count);
+        });
+
+        Assert.Equal((false, "Start", 0), result);
+    }
+
+    [Fact]
     public async Task Alarm_plays_again_after_a_pause_of_ten_seconds()
     {
         var calls = await RunInView(TenOClock, async timer =>
