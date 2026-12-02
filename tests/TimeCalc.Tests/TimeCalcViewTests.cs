@@ -110,7 +110,7 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         var result = await RunInView(view =>
         {
             SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(10, 0, 0));
-            Act(() => view.dpStartDate.SelectedDate = new DateTimeOffset(new DateTime(2099, 12, 30)));
+            Act(() => view.dpStartDate.SelectedDate = new DateTime(2099, 12, 30));
             Act(() => view.tbHours.Text = "24");
             Act(() => view.tbMinutes.Text = "0");
             return (ReadEnd(view), view.lblDurationError.IsVisible);
@@ -169,7 +169,7 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpStartDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+            view => view.dpStartDate.SelectedDate = Day.AddDays(1)));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_time()
@@ -179,12 +179,34 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_end_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpEndDate.SelectedDate = new DateTimeOffset(Day.AddDays(1))));
+            view => view.dpEndDate.SelectedDate = Day.AddDays(1)));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_end_time()
         => Assert.False(await IsErrorVisibleAfter(
             view => view.tpEndTime.SelectedTime = new TimeSpan(13, 0, 0)));
+
+    [Fact]
+    public async Task Date_pickers_use_the_short_date_format_of_the_culture()
+    {
+        var result = await RunInView(view => (view.dpStartDate.DisplayFormat, view.dpEndDate.FirstDayOfWeek));
+
+        Assert.Equal(("dd.MM.yyyy", DayOfWeek.Monday), result);
+    }
+
+    [Fact]
+    public async Task Start_date_can_be_cleared_and_selected_again()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            Act(() => view.dpStartDate.SelectedDate = null);
+            Act(() => view.dpStartDate.SelectedDate = Day);
+            return (view.tbHours.Text, view.tbMinutes.Text, view.lblDurationError.IsVisible);
+        });
+
+        Assert.Equal(("2", "0", false), result);
+    }
 
     private async Task<bool> IsErrorVisibleAfter(Action<TimeCalcView> change)
     {
@@ -231,9 +253,9 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
 
     private static void SelectRange(TimeCalcView view, DateTime start, DateTime end)
     {
-        Act(() => view.dpStartDate.SelectedDate = new DateTimeOffset(start.Date));
+        Act(() => view.dpStartDate.SelectedDate = start.Date);
         Act(() => view.tpStartTime.SelectedTime = start.TimeOfDay);
-        Act(() => view.dpEndDate.SelectedDate = new DateTimeOffset(end.Date));
+        Act(() => view.dpEndDate.SelectedDate = end.Date);
         Act(() => view.tpEndTime.SelectedTime = end.TimeOfDay);
     }
 
