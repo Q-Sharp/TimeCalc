@@ -5,6 +5,7 @@ namespace TimeCalc.Tests;
 
 public sealed class SettingsStoreTests : IDisposable
 {
+    private const string ConfigurationVariable = "XDG_CONFIG_HOME";
     private static readonly AppSettings Defaults = new(null, null);
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "TimeCalc.Tests", Guid.NewGuid().ToString("N"));
@@ -48,6 +49,22 @@ public sealed class SettingsStoreTests : IDisposable
         File.WriteAllText(SettingsPath, content);
 
         Assert.Equal(Defaults, new SettingsStore(SettingsPath).Load());
+    }
+
+    [Fact]
+    public void Default_path_is_absolute_when_the_configuration_directory_does_not_exist()
+    {
+        var previous = Environment.GetEnvironmentVariable(ConfigurationVariable);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(ConfigurationVariable, Path.Combine(_directory, "missing"));
+            Assert.True(Path.IsPathRooted(SettingsStore.DefaultPath), SettingsStore.DefaultPath);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ConfigurationVariable, previous);
+        }
     }
 
     [Fact]
