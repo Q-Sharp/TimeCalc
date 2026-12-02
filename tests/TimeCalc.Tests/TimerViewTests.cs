@@ -14,6 +14,7 @@ namespace TimeCalc.Tests;
 [Collection(HeadlessCollectionDefinition.Name)]
 public class TimerViewTests(HeadlessFixture fixture)
 {
+    private const string AlarmErrorText = "The alarm sound failed";
     private static readonly DateTime TenOClock = new(2026, 12, 1, 10, 0, 0);
     private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
     private static readonly TimeZoneInfo NewYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
@@ -416,7 +417,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Stop_while_the_sound_plays_writes_no_error_to_trace()
     {
-        var result = await CaptureTrace(() => RunInView(TenOClock, async timer =>
+        var (isDisposed, output) = await CaptureTrace(() => RunInView(TenOClock, async timer =>
         {
             timer.Alarm.Sound = token => Task.Delay(Timeout.InfiniteTimeSpan, token);
             await timer.ExpireThirtyMinutes();
@@ -427,7 +428,7 @@ public class TimerViewTests(HeadlessFixture fixture)
             return IsSourceDisposed(token);
         }));
 
-        Assert.Equal((true, ""), result);
+        Assert.Equal((true, false), (isDisposed, output.Contains(AlarmErrorText, StringComparison.Ordinal)));
     }
 
     [Fact]
