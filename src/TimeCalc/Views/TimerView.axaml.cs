@@ -52,7 +52,20 @@ public partial class TimerView : UserControl
     }
 
     private void StartDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Start_Changed();
-    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Start_Changed();
+    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e)
+    {
+        if (!_updatingStart && _startFollowsClock)
+            ShowCurrentDate();
+
+        Start_Changed();
+    }
+
+    private void ShowCurrentDate()
+    {
+        _updatingStart = true;
+        dpStartDate.SelectedDate = new DateTimeOffset(_timeProvider.GetLocalNow().Date);
+        _updatingStart = false;
+    }
 
     private void Start_Changed()
     {
