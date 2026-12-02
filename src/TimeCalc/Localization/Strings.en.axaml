@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui"
+<ResourceDictionary xmlns="https://github.com/avaloniaui" x:Class="TimeCalc.Localization.EnglishTexts"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <x:String x:Key="Text.Calc">Calc</x:String>
     <x:String x:Key="Text.Timer">Timer</x:String>
