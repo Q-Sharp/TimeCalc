@@ -7,8 +7,10 @@ internal sealed class SettingsStore(string path)
 {
     private static readonly AppSettings Defaults = new(null, null);
 
-    public static string DefaultPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TimeCalc", "settings.json");
+    public static string DefaultPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        "TimeCalc",
+        "settings.json");
 
     public AppSettings Load()
     {
