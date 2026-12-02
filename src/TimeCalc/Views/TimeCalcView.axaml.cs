@@ -11,7 +11,18 @@ public partial class TimeCalcView : UserControl
     private DateTime _start;
     private (string? Hours, string? Minutes) _handledDuration;
 
-    internal (DateTime Min, DateTime Max) Limits { get; set; }
+    private (DateTime Min, DateTime Max) _limits;
+
+    internal (DateTime Min, DateTime Max) Limits
+    {
+        get => _limits;
+        set
+        {
+            _limits = value;
+            dpStartDate.Limits = value;
+            dpEndDate.Limits = value;
+        }
+    }
 
     public TimeCalcView()
     {
