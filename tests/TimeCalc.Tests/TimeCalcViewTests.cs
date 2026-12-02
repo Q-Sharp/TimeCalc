@@ -1,6 +1,9 @@
 using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TimeCalc.Views;
 using Xunit;
 
@@ -206,6 +209,108 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal(("2", "0", false), result);
+    }
+
+    [Theory]
+    [InlineData("01.01.0001")]
+    [InlineData("31.12.9999")]
+    [InlineData("31.12.1999")]
+    public async Task Typed_date_outside_the_limits_keeps_the_last_date(string text)
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            TypeAndPressEnter(view.dpStartDate, text);
+            return (view.dpStartDate.SelectedDate, ReadText(view.dpStartDate), HasErrors(view.dpStartDate), view.tbHours.Text);
+        });
+
+        Assert.Equal(((DateTime?)Day, "01.12.2026", false, "2"), result);
+    }
+
+    [Fact]
+    public async Task Typed_text_that_is_not_a_date_keeps_the_last_date()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            TypeAndLeave(view, view.dpStartDate, "abc");
+            return (view.dpStartDate.SelectedDate, ReadText(view.dpStartDate), HasErrors(view.dpStartDate));
+        });
+
+        Assert.Equal(((DateTime?)Day, "01.12.2026", false), result);
+    }
+
+    [Fact]
+    public async Task Cleared_date_keeps_the_last_date()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            TypeAndPressEnter(view.dpEndDate, "");
+            return (view.dpEndDate.SelectedDate, ReadText(view.dpEndDate));
+        });
+
+        Assert.Equal(((DateTime?)Day, "01.12.2026"), result);
+    }
+
+    [Fact]
+    public async Task Typed_date_changes_the_duration()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            TypeAndPressEnter(view.dpStartDate, "04.12.2026");
+            return (view.dpStartDate.SelectedDate, view.tbHours.Text, view.tbMinutes.Text);
+        });
+
+        Assert.Equal(((DateTime?)new DateTime(2026, 12, 4), "70", "0"), result);
+    }
+
+    [Fact]
+    public async Task Typed_text_that_is_not_a_time_keeps_the_last_time()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            TypeAndPressEnter(view.tpStartTime, "25:99");
+            return (view.tpStartTime.SelectedTime, ReadText(view.tpStartTime), HasErrors(view.tpStartTime));
+        });
+
+        Assert.Equal(((TimeSpan?)new TimeSpan(10, 0, 0), "10:00", false), result);
+    }
+
+    [Fact]
+    public async Task Picked_date_outside_the_limits_is_not_accepted()
+    {
+        var result = await RunInView(view =>
+        {
+            SelectRange(view, new TimeSpan(10, 0, 0), new TimeSpan(12, 0, 0));
+            Act(() => view.dpStartDate.SelectedDate = new DateTime(1, 1, 1));
+            return (view.dpStartDate.SelectedDate, view.tbHours.Text);
+        });
+
+        Assert.Equal(((DateTime?)Day, "2"), result);
+    }
+
+    private static TextBox InnerTextBox(TemplatedControl picker)
+        => picker.GetVisualDescendants().OfType<TextBox>().First(textBox => textBox.Name == "PART_TextBox");
+
+    private static string? ReadText(TemplatedControl picker) => InnerTextBox(picker).Text;
+
+    private static bool HasErrors(Control picker) => DataValidationErrors.GetHasErrors(picker);
+
+    private static void TypeAndPressEnter(TemplatedControl picker, string text)
+    {
+        Act(() => InnerTextBox(picker).Text = text);
+        Act(() => picker.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter }));
+    }
+
+    private static void TypeAndLeave(TimeCalcView view, TemplatedControl picker, string text)
+    {
+        var textBox = InnerTextBox(picker);
+        Act(() => textBox.Focus());
+        Act(() => textBox.Text = text);
+        Act(() => view.tbHours.Focus());
     }
 
     private async Task<bool> IsErrorVisibleAfter(Action<TimeCalcView> change)

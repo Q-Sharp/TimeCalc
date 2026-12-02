@@ -16,6 +16,7 @@ public class TimerViewTests(HeadlessFixture fixture)
 {
     private static readonly DateTime TenOClock = new(2026, 12, 1, 10, 0, 0);
     private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo NewYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
     [Fact]
     public async Task Thirty_minutes_start_at_the_current_time()
@@ -167,6 +168,20 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal(((new DateTime(2026, 12, 1, 14, 0, 0), false), "04:25:00"), result);
+    }
+
+    [Fact]
+    public async Task Picked_start_outside_the_limits_is_not_accepted()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            timer.Clock.TimeZone = NewYork;
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(23, 59, 0));
+            TimerDriver.Act(() => timer.View.dpStartDate.SelectedDate = new DateTime(9999, 12, 31));
+            return (timer.ReadStart(), await timer.StartThirtyMinutes());
+        });
+
+        Assert.Equal((new DateTime(2026, 12, 1, 23, 59, 0), "19:29:00"), result);
     }
 
     [Fact]

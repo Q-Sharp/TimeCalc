@@ -22,7 +22,17 @@ public partial class TimerView : UserControl
     private DateTime _timerEndUtc;
     private CancellationTokenSource? _alarm;
 
-    internal (DateTime Min, DateTime Max) Limits { get; set; }
+    private (DateTime Min, DateTime Max) _limits;
+
+    internal (DateTime Min, DateTime Max) Limits
+    {
+        get => _limits;
+        set
+        {
+            _limits = value;
+            dpStartDate.Limits = value;
+        }
+    }
 
     internal bool IsRunning => _timer.IsEnabled || _alarm is not null;
 

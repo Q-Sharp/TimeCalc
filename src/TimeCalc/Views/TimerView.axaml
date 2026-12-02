@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:u="https://irihi.tech/ursa"
+             xmlns:views="using:TimeCalc.Views"
              x:Class="TimeCalc.Views.TimerView">
     <Grid Classes="form" ColumnDefinitions="90,170,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
         <TextBlock Classes="label" Text="{DynamicResource Text.Start}" />
-        <u:DatePicker x:Name="dpStartDate" Grid.Column="1" HorizontalAlignment="Stretch" />
-        <u:TimePicker x:Name="tpStartTime" Grid.Column="2" HorizontalAlignment="Stretch"
+        <views:CheckedDatePicker x:Name="dpStartDate" Grid.Column="1" HorizontalAlignment="Stretch" />
+        <views:CheckedTimePicker x:Name="tpStartTime" Grid.Column="2" HorizontalAlignment="Stretch"
                       DisplayFormat="HH:mm" PanelFormat="HH mm" />
 
         <TextBlock Classes="label" Grid.Row="1" Text="{DynamicResource Text.Duration}" />
