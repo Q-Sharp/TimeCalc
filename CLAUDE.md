@@ -22,6 +22,7 @@ The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - Publish for `win-x64`: Add `-r win-x64` to the publish command.
 - Keep `NetCoreTargetingPackRoot` (empty) and `AllowMissingPrunePackageData` in the publish properties. Without them, the Homebrew SDK uses its own .NET packs. The Linux app then needs files from Homebrew. This fault causes no warning and no test failure on this computer.
 - After each change to the publish, check the loader: `readelf -l src/TimeCalc/bin/Release/net11.0/linux-x64/publish/TimeCalc | grep interpreter`. The result must contain `/lib64/ld-linux-x86-64.so.2`, and not `linuxbrew`.
+- The publish removes unused code (`PublishTrimmed`) and ignores IL2104. The Ursa theme uses reflection bindings only in the templates of `NumericUpDown` and `RangeSlider`. Before you use one more Ursa control, publish one time with `-p:TrimmerSingleWarn=false -p:TreatWarningsAsErrors=false` and read the detailed IL warnings (see `docs/adr/ADR-5c16-the-trimmed-publish-ignores-il2104.md`).
 - Check the code style: `/home/linuxbrew/.linuxbrew/bin/dotnet format TimeCalc.slnx --verify-no-changes`. The build does not find each style fault.
 
 `.github/workflows/ci.yml` builds and tests the app, checks the code style, publishes the app and starts it on Ubuntu. It does not check the loader and does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
@@ -32,7 +33,7 @@ The paths in this section start at `src/TimeCalc/`.
 
 - `Program.cs` — Avalonia entry point (`BuildAvaloniaApp().StartWithClassicDesktopLifetime`).
 - `App.axaml(.cs)` — application bootstrap (Semi.Avalonia theme, `xmlns:semi="https://irihi.tech/semi"`), sets `MainWindow`.
-- `MainWindow.axaml(.cs)` — main window; only hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
+- `MainWindow.axaml(.cs)` — main window. It has the language buttons `rbGerman` and `rbEnglish` and the theme button `btnTheme` at the top right. It applies and saves the language and the theme. It hosts a `TabControl` with two tabs, each filled by a UserControl from `Views/`:
   - `TimeCalcView` (tab "Calc") — computes the difference between two date/time pairs, or adds hours/minutes to the start time. It uses local clock times and full minutes.
   - `TimerView` (tab "Timer") — countdown from a start time plus hours and minutes. The Start button also shows the countdown.
     - The start follows the clock until the user changes it. A timer uses this start one time, and after a stop, the start follows the clock again. If the user changes the start during the countdown or the alarm, the next timer uses the new start. Thus, `StartTimer`, and not `StopTimer`, sets `_startFollowsClock` to `true`. While the countdown or the alarm operates, the clock does not change the start. `_updatingStart` shows that the view, and not the user, changes the pickers.
@@ -43,6 +44,13 @@ The paths in this section start at `src/TimeCalc/`.
     - `RunAlarmAsync` creates this source and disposes of it after the last sound. Its code continues on the UI thread, where Stop cancels the source. The view writes each unexpected error to `Trace`. After the pause, the view plays the sound again.
     - The internal constructor gets the clock and the function that plays the sound. The app uses `AlertSound`. Each test must use a silent function, because no test can play a sound.
 - Views use plain code-behind (no MVVM): named controls (`x:Name`) are accessed directly, event handlers are wired in the `.axaml` files.
+- The date and time fields are the Ursa `DatePicker` and `TimePicker` (`xmlns:u="https://irihi.tech/ursa"`). `SelectedDate` is a `DateTime?`. The Ursa pickers have no change events. `Views/UrsaPickers.cs` connects a handler to the property changes of `SelectedDate` and `SelectedTime`, and sets the date format of the system.
+- The Ursa pickers have no minimum or maximum date, and Ursa 2.3.1 ignores `BlackoutDateRule`. `DateLimits.Around` calculates the range, and each view keeps it in `Limits`. Tests set `Limits`.
+- `TimerView` shows the remaining time in `lblCountdown`. `btnStart` binds its text to the resource `Text.Start` or `Text.Stop`, so that a language change applies immediately.
+- `Views/FormStyles.axaml` has the style classes `form`, `label`, `unit` and `error`.
+- The UI texts are in `Localization/Strings.en.axaml` (`EnglishTexts`) and `Localization/Strings.de.axaml` (`GermanTexts`). Views use `{DynamicResource Text.*}`. Add each new text to both files. `UiTexts.Apply` writes the texts into `Application.Resources` and changes the locale of Semi and Ursa.
+- Do not load XAML through a URI at run time (`AvaloniaXamlLoader.Load(Uri)`). The trimmed publish fails with IL2026. Give the XAML file an `x:Class` and create the class.
+- `Settings/SettingsStore` reads and writes `settings.json` in `Environment.SpecialFolder.ApplicationData/TimeCalc`. A missing or invalid file gives the defaults. `null` in `AppSettings` means the default: the language of the system and the theme of the system.
 - `SetPickers` in `TimeCalcView` changes the DatePicker and TimePicker controls. During these changes, `_ignorePickerEvents` is `true`, and the view ignores the picker events.
 - `TextChanged` events occur later, so `_ignorePickerEvents` has no effect on them. `_handledDuration` holds the last duration texts that `TimeCalcView` processed. The view ignores a `TextChanged` event if the texts are the same as this value.
 - `DateTimeCalculator.AddDuration` counts empty text as 0. It returns `null` if different text is not a whole number. It also returns `null` if the result is outside the range of the date picker. The view then shows `Invalid duration`. Calc keeps its last end time, and the timer does not start.
@@ -62,6 +70,8 @@ The paths in this section start at `src/TimeCalc/`.
 - Stop the session with `DisposeAsync`. `Dispose` can block the test process.
 - An asynchronous `Dispatch` lambda must return a value. If it does not, a failed assertion can stay hidden. Put the assertions after the `Dispatch` call.
 - Use `TestClock` for the time and `SilentAlarm` for the alarm.
+- A test must not click Start in a `MainWindow`, because that window uses the real alarm.
+- The tests start in English. A test that changes the language or the theme sets it back in `finally`. A test that creates a `MainWindow` gives it a `SettingsStore` with a temporary path.
 
 ## Technical Decisions
 

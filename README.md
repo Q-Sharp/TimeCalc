@@ -4,11 +4,13 @@
 
 TimeCalc is a small desktop app with two tools. One tool calculates with dates and times. The other tool is a countdown timer with an alarm. The app uses C#, .NET 11 and [Avalonia](https://avaloniaui.net).
 
-| Calc | Timer |
-| --- | --- |
-| ![The Calc tab shows a start, a duration of 8 hours and 30 minutes, and an end](docs/images/calc.png) | ![The Timer tab shows a start, a duration of 1 hour and 30 minutes, and the Start button](docs/images/timer.png) |
+| Calc | Timer | Dark theme, German |
+| --- | --- | --- |
+| ![The Calc tab shows a start, a duration of 8 hours and 30 minutes, and an end](docs/images/calc.png) | ![The Timer tab shows a countdown of 1 hour, 29 minutes and 59 seconds above a red Stop button](docs/images/timer.png) | ![The Calc tab in the dark theme with German labels](docs/images/dark.png) |
 
 ## Functions
+
+Each date field and each time field accepts typed text and has a popup. The date uses the short date format of the system, for example `01.12.2026`. The time uses `HH:mm`.
 
 ### Calc
 
@@ -21,18 +23,25 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 - The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, your start applies to one timer. After you stop the countdown or the alarm, the start follows the clock again. This also occurs if you stop a timer only to change its duration. If you change the start during a countdown or an alarm, the next timer uses your new start. If the start comes from the clock and you change only the time, the start uses the current date.
 - If you open a picker before midnight and accept its old value after midnight, the start can have the wrong date. This can occur if the start follows the clock. Check the date before you press **Start**.
 - Type the hours and the minutes, and press **Start**. If the start follows the clock, the countdown starts at the time of the click, which includes the seconds.
-- During the countdown, the button shows the remaining time. Press this button to cancel the countdown.
+- During the countdown, the remaining time is above the button, and the button shows **Stop**. Press **Stop** to cancel the countdown.
 - When the time is over, the app plays the alarm sound. After each sound, there is a pause of 10 seconds. Press **Stop** to stop the alarm immediately. If you close the window during a sound, this sound can continue until its end.
 - The duration can be empty. For example, a timer with the start 14:00 and no duration rings at 14:00. If the end of the timer is not in the future, the alarm starts immediately.
 - The change between summer time and winter time does not change the duration of the timer. If a user or a service sets the system clock to a different time, the remaining time also changes.
 - A clock change can skip a local time. If you select this time as the start, the timer uses the offset from before the change. For example, 02:30 on 2027-03-28 means 03:30 in the time zone `Europe/Berlin`. If the selected time occurs two times, the timer uses the second time.
+
+### Language and theme
+
+- The buttons **DE** and **EN** at the top right change the language of the UI immediately. The button with the moon or the sun changes between the light and the dark theme.
+- At the first start, the language is German if the UI language of the system is German. Otherwise, it is English. The theme follows the system.
+- The app saves your selection in `settings.json`. On Linux, this file is in `~/.config/TimeCalc/`, or in `$XDG_CONFIG_HOME/TimeCalc/` if this variable is set. On Windows, it is in `%APPDATA%\TimeCalc\`. If the file is not valid, the app uses the defaults.
+- The language of the UI has no effect on a calculation. The date format and the minus sign come from the language settings of the system.
 
 ### Limits
 
 These rules apply to Calc and the timer:
 
 - Each duration field can be empty or contain a whole number. An empty field counts as 0. The number can be negative or larger than 59. The language settings of the system define the minus sign. Some languages, for example Swedish, also accept `-`.
-- The result must be in the range of the date picker. This range starts 100 years before the current year and ends 100 years after it.
+- The result must be in a range from 1 January, 100 years before the current year, to 31 December, 100 years after the current year. The calendar of a date field can also show dates outside this range.
 - If a field contains different text, or if the result is out of range, the app shows `Invalid duration`. Calc then keeps its last end, and the timer does not start. Only a minus sign is also invalid. Calc checks the duration while you type. The timer checks it when you press **Start**.
 
 ## Requirements
@@ -82,6 +91,8 @@ Without `-r`, the command publishes for `linux-x64`. The app is in `src/TimeCalc
 
 Use only `dotnet publish` to publish the app. The project applies its publish settings only to this command. These settings also select the official .NET packs. Without this selection, a Linux app from a Homebrew SDK needs files from Homebrew ([ADR-262e](docs/adr/ADR-262e-the-publish-uses-the-official-dotnet-packs.md)).
 
+The publish removes unused code from the app. The theme of Ursa contains two control templates that this removal can break, and the publish ignores this warning (IL2104). TimeCalc does not use these controls ([ADR-5c16](docs/adr/ADR-5c16-the-trimmed-publish-ignores-il2104.md)).
+
 | System | Tests before the first CI run |
 | --- | --- |
 | Linux | All tests passed. The published app operated for 5 seconds on a virtual screen. |
@@ -92,7 +103,10 @@ Use only `dotnet publish` to publish the app. The project applies its publish se
 
 ```text
 src/TimeCalc/
-  Views/                  Calc and Timer, and the range of their date pickers
+  Views/                  Calc and Timer, their styles, and the connection to the Ursa pickers
+  Localization/           English and German UI texts
+  Settings/               The settings file for the language and the theme
+  DateLimits.cs           The range of the dates
   DateTimeCalculator.cs   Calculations with dates, times and time zones
   Countdown.cs            Expiry and text of the countdown
   AlertSound.cs           Selection and control of the sound player
