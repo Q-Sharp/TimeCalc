@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T21:48Z
 summary: "The app and its tests target net11.0, so that they use the same major .NET version."
 ---

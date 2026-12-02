@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T23:09Z
 summary: "The publish uses the official .NET packs, so the Linux app does not need files from Homebrew."
 ---

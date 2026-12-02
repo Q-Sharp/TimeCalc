@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T21:48Z
 summary: "UI tests use Avalonia.Headless directly, because its xUnit adapter fails with xunit.v3 4.0.3."
 relates-to: ["ADR-9097"]

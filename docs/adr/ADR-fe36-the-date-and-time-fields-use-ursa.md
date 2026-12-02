@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-02T11:55Z
 summary: "The date and time fields of TimeCalc use the Ursa DatePicker and TimePicker, which accept typed text."
 relates-to: ["ADR-5c16"]
