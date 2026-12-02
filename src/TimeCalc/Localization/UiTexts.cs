@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 using Semi.Avalonia;
 using TimeCalc.Settings;
 using Ursa.Themes.Semi;
@@ -17,7 +16,7 @@ internal static class UiTexts
 
     public static void Apply(Application app, UiLanguage language)
     {
-        var texts = (ResourceDictionary)AvaloniaXamlLoader.Load(DictionaryUri(language));
+        ResourceDictionary texts = language == UiLanguage.German ? new GermanTexts() : new EnglishTexts();
 
         foreach (var (key, value) in texts)
             app.Resources[key] = value;
@@ -26,9 +25,4 @@ internal static class UiTexts
         SemiTheme.OverrideLocaleResources(app, culture);
         UrsaSemiTheme.OverrideLocaleResources(app, culture);
     }
-
-    private static Uri DictionaryUri(UiLanguage language)
-        => new(language == UiLanguage.German
-            ? "avares://TimeCalc/Localization/Strings.de.axaml"
-            : "avares://TimeCalc/Localization/Strings.en.axaml");
 }
