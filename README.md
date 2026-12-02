@@ -18,7 +18,7 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 
 ### Timer
 
-- The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, your start applies to one timer. After you stop the countdown or the alarm, the start follows the clock again. This also occurs if you stop a timer only to change its duration. If you change the start during a countdown or an alarm, the next timer uses your new start.
+- The start follows the clock until you change it. During a countdown or an alarm, the clock does not change the start. If you change the start, your start applies to one timer. After you stop the countdown or the alarm, the start follows the clock again. This also occurs if you stop a timer only to change its duration. If you change the start during a countdown or an alarm, the next timer uses your new start. If the start comes from the clock and you change only the time, the start uses the current date.
 - If you open a picker before midnight and accept its old value after midnight, the start can have the wrong date. This can occur if the start follows the clock. Check the date before you press **Start**.
 - Type the hours and the minutes, and press **Start**. If the start follows the clock, the countdown starts at the time of the click, which includes the seconds.
 - During the countdown, the button shows the remaining time. Press this button to cancel the countdown.
