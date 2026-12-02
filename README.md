@@ -34,7 +34,7 @@ Each date field and each time field accepts typed text and has a popup. The date
 - The buttons **DE** and **EN** at the top right change the language of the UI immediately. The button with the moon or the sun changes between the light and the dark theme.
 - At the first start, the language is German if the UI language of the system is German. Otherwise, it is English. The theme follows the system.
 - The app saves your selection in `settings.json`. On Linux, this file is in `~/.config/TimeCalc/`, or in `$XDG_CONFIG_HOME/TimeCalc/` if this variable is set. On Windows, it is in `%APPDATA%\TimeCalc\`. If the file is not valid, the app uses the defaults.
-- The language of the UI has no effect on a calculation. The date format and the minus sign come from the language settings of the system.
+- The language of the UI has no effect on a calculation. The date format, the minus sign and the names of the days and months in the calendar come from the language settings of the system.
 
 ### Limits
 
