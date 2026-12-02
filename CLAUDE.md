@@ -25,7 +25,7 @@ The .NET 11 SDK on this machine comes from Homebrew and is NOT on PATH in non-in
 - The publish removes unused code (`PublishTrimmed`) and ignores IL2104. The Ursa theme uses reflection bindings only in the templates of `NumericUpDown` and `RangeSlider`. Before you use one more Ursa control, publish one time with `-p:TrimmerSingleWarn=false -p:TreatWarningsAsErrors=false` and read the detailed IL warnings (see `docs/adr/ADR-5c16-the-trimmed-publish-ignores-il2104.md`).
 - Check the code style: `/home/linuxbrew/.linuxbrew/bin/dotnet format TimeCalc.slnx --verify-no-changes`. The build does not find each style fault.
 
-`.github/workflows/ci.yml` builds and tests the app, checks the code style, publishes the app and starts it on Ubuntu. It does not check the loader and does not upload files. Before you add an upload or a release, tell the user that the licences of the native libraries are not clear.
+`.github/workflows/ci.yml` builds and tests the app, checks the code style, publishes the app and starts it on Ubuntu. It does not check the loader and does not upload files. An upload or a release must include `THIRD-PARTY-NOTICES.md` and the folder `third-party-licenses`. After each package update, check this list and the licence texts again.
 
 ## Architecture
 
