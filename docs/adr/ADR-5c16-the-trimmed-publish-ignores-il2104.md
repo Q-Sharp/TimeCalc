@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-02T11:55Z
 summary: "The trimmed publish of TimeCalc ignores the trim warning IL2104, so that the Ursa theme can stay in the app."
 relates-to: ["ADR-fe36"]

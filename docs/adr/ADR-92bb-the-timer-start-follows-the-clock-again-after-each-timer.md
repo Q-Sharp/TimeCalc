@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T21:48Z
 summary: "The timer start follows the clock again after each timer. A start that the user selects applies to one timer."
 relates-to: ["ADR-4332"]

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T21:48Z
 summary: "Headless UI tests cover only faults between controls. Unit tests cover the calculations."
 relates-to: ["ADR-6964"]

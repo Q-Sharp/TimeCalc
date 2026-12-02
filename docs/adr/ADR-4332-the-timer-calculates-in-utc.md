@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 created: 2026-12-01T21:48Z
 summary: "The timer calculates in UTC, so summer time and winter time do not change its duration."
 relates-to: ["ADR-92bb"]
