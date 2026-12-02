@@ -10,7 +10,7 @@ TimeCalc is a small desktop app with two tools. One tool calculates with dates a
 
 ## Functions
 
-Each date field and each time field accepts typed text and has a popup. The date uses the short date format of the system, for example `01.12.2026`. The time uses `HH:mm`.
+Each date field and each time field accepts typed text and has a popup. The date uses the short date format of the system, for example `01.12.2026`. The time uses `HH:mm`. You can type text that is not a valid date or time, or clear a field. The field then shows its last valid value again when you press Enter or leave it.
 
 ### Calc
 
@@ -41,7 +41,7 @@ Each date field and each time field accepts typed text and has a popup. The date
 These rules apply to Calc and the timer:
 
 - Each duration field can be empty or contain a whole number. An empty field counts as 0. The number can be negative or larger than 59. The language settings of the system define the minus sign. Some languages, for example Swedish, also accept `-`.
-- The result must be in a range from 1 January, 100 years before the current year, to 31 December, 100 years after the current year. The calendar of a date field can also show dates outside this range.
+- The result must be in a range from 1 January, 100 years before the current year, to 31 December, 100 years after the current year. A date field does not accept a date outside this range. The calendar can show such a date, but it keeps the last valid date if you select one.
 - If a field contains different text, or if the result is out of range, the app shows `Invalid duration`. Calc then keeps its last end, and the timer does not start. Only a minus sign is also invalid. Calc checks the duration while you type. The timer checks it when you press **Start**.
 
 ## Requirements
