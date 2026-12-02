@@ -171,7 +171,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     {
         var start = await RunInView(TenOClock, async timer =>
         {
-            TimerDriver.Act(() => timer.View.dpStartDate.SelectedDate = new DateTimeOffset(new DateTime(2026, 12, 2)));
+            TimerDriver.Act(() => timer.View.dpStartDate.SelectedDate = new DateTime(2026, 12, 2));
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
             await timer.WaitForPossibleUpdates();
             return timer.ReadStart();
@@ -207,6 +207,34 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal((false, "Start", 0), result);
+    }
+
+    [Fact]
+    public async Task Countdown_is_hidden_when_no_timer_operates()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var beforeStart = timer.CountdownText;
+            await timer.StartThirtyMinutes();
+            timer.ClickStartButton();
+            return (beforeStart, timer.CountdownText, timer.ButtonText);
+        });
+
+        Assert.Equal(((string?)null, (string?)null, "Start"), result);
+    }
+
+    [Fact]
+    public async Task Button_shows_stop_during_the_countdown_and_the_alarm()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var countdown = (await timer.StartThirtyMinutes(), timer.ButtonText, timer.View.btnStart.Classes.Contains("Danger"));
+            timer.Clock.Now += TimeSpan.FromMinutes(30);
+            await timer.WaitUntil(() => timer.Alarm.Calls.Count > 0);
+            return (countdown, (timer.CountdownText, timer.ButtonText));
+        });
+
+        Assert.Equal((("00:30:00", "Stop", true), ("00:00:00", "Stop")), result);
     }
 
     [Fact]
@@ -295,8 +323,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             await timer.WaitForPossibleUpdates();
 
             timer.Clock.Now += TimeSpan.FromMinutes(10);
-            await timer.WaitUntil(() => timer.ButtonText != countdown);
-            return (countdown, timer.ButtonText, timer.Alarm.Calls.Count);
+            await timer.WaitUntil(() => timer.CountdownText != countdown);
+            return (countdown, timer.CountdownText, timer.Alarm.Calls.Count);
         });
 
         Assert.Equal(("00:30:00", "00:20:00", 1), result);
@@ -394,8 +422,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             var countdown = await timer.Start();
 
             timer.Clock.Now = new DateTime(2026, 12, 1, 13, 59, 59);
-            await timer.WaitUntil(() => timer.ButtonText != countdown);
-            var beforeExpiry = (timer.ButtonText, timer.Alarm.Calls.Count);
+            await timer.WaitUntil(() => timer.CountdownText != countdown);
+            var beforeExpiry = (timer.CountdownText, timer.Alarm.Calls.Count);
 
             timer.Clock.Now = new DateTime(2026, 12, 1, 14, 0, 0);
             await timer.WaitUntil(() => timer.Alarm.Calls.Count > 0);
@@ -465,7 +493,7 @@ public class TimerViewTests(HeadlessFixture fixture)
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_date()
         => Assert.False(await IsErrorVisibleAfter(
-            view => view.dpStartDate.SelectedDate = new DateTimeOffset(TenOClock.Date.AddDays(1))));
+            view => view.dpStartDate.SelectedDate = TenOClock.Date.AddDays(1)));
 
     [Fact]
     public async Task Error_disappears_after_a_change_of_the_start_time()
@@ -507,8 +535,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             var countdown = await timer.Start();
 
             timer.Clock.Now += TimeSpan.FromMinutes(30);
-            await timer.WaitUntil(() => timer.ButtonText != countdown);
-            return (countdown, timer.ButtonText);
+            await timer.WaitUntil(() => timer.CountdownText != countdown);
+            return (countdown, timer.CountdownText);
         });
 
         Assert.Equal(("02:00:00", "01:30:00"), result);
@@ -650,6 +678,7 @@ public class TimerViewTests(HeadlessFixture fixture)
         public TestClock Clock => clock;
         public SilentAlarm Alarm => alarm;
         public string? ButtonText => view.btnStart.Content as string;
+        public string? CountdownText => view.lblCountdown.IsVisible ? view.lblCountdown.Text : null;
         public bool IsErrorVisible => view.lblDurationError.IsVisible;
 
         public DateTime ReadStart()
@@ -670,8 +699,8 @@ public class TimerViewTests(HeadlessFixture fixture)
         public async Task<string?> Start()
         {
             ClickStartButton();
-            await WaitUntil(() => ButtonText != "Start");
-            return ButtonText;
+            await WaitUntil(() => CountdownText is not null);
+            return CountdownText;
         }
 
         public Task<string?> StartThirtyMinutes()

@@ -1,23 +1,33 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="https://irihi.tech/ursa"
              x:Class="TimeCalc.Views.TimerView">
-    <StackPanel Margin="10" Spacing="10">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-            <DatePicker x:Name="dpStartDate" DayFormat="dd" MonthFormat="MM" YearFormat="yyyy"
-                        SelectedDateChanged="StartDate_Changed" />
-            <TimePicker x:Name="tpStartTime" ClockIdentifier="24HourClock"
-                        SelectedTimeChanged="StartTime_Changed" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBox x:Name="tbHours" Width="100" PlaceholderText="hours"
-                     TextChanged="Duration_TextChanged" />
-            <TextBlock Text="HH" VerticalAlignment="Center" />
-            <TextBox x:Name="tbMinutes" Width="100" PlaceholderText="minutes"
-                     TextChanged="Duration_TextChanged" />
-            <TextBlock Text="mm" VerticalAlignment="Center" />
-        </StackPanel>
-        <TextBlock x:Name="lblDurationError" Text="Invalid duration" IsVisible="False" />
-        <Button x:Name="btnStart" Content="Start" Click="btnStart_Click"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-    </StackPanel>
+    <Grid Classes="form" ColumnDefinitions="90,170,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="{DynamicResource Text.Start}" />
+        <u:DatePicker x:Name="dpStartDate" Grid.Column="1" HorizontalAlignment="Stretch" />
+        <u:TimePicker x:Name="tpStartTime" Grid.Column="2" HorizontalAlignment="Stretch"
+                      DisplayFormat="HH:mm" PanelFormat="HH mm" />
+
+        <TextBlock Classes="label" Grid.Row="1" Text="{DynamicResource Text.Duration}" />
+        <TextBox x:Name="tbHours" Grid.Row="1" Grid.Column="1" TextChanged="Duration_TextChanged">
+            <TextBox.InnerRightContent>
+                <TextBlock Classes="unit" Text="{DynamicResource Text.Hours}" />
+            </TextBox.InnerRightContent>
+        </TextBox>
+        <TextBox x:Name="tbMinutes" Grid.Row="1" Grid.Column="2" TextChanged="Duration_TextChanged">
+            <TextBox.InnerRightContent>
+                <TextBlock Classes="unit" Text="{DynamicResource Text.Minutes}" />
+            </TextBox.InnerRightContent>
+        </TextBox>
+
+        <TextBlock x:Name="lblDurationError" Classes="error" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                   Text="{DynamicResource Text.InvalidDuration}" IsVisible="False" />
+
+        <TextBlock x:Name="lblCountdown" Grid.Row="3" Grid.ColumnSpan="3" HorizontalAlignment="Center"
+                   FontSize="44" FontWeight="SemiBold" FontFeatures="+tnum" IsVisible="False" />
+
+        <Button x:Name="btnStart" Grid.Row="4" Grid.ColumnSpan="3" Height="40"
+                Content="{DynamicResource Text.Start}" Classes="Primary" Theme="{DynamicResource SolidButton}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="btnStart_Click" />
+    </Grid>
 </UserControl>

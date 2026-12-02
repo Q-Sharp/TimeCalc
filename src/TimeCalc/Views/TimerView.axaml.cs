@@ -3,11 +3,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using DatePicker = Ursa.Controls.DatePicker;
+using TimePicker = Ursa.Controls.TimePicker;
 
 namespace TimeCalc.Views;
 
 public partial class TimerView : UserControl
 {
+    private const string StartText = "Text.Start";
+    private const string StopText = "Text.Stop";
+
     private readonly TimeProvider _timeProvider;
     private readonly Func<CancellationToken, Task> _playAlarm;
     private readonly DispatcherTimer _timer;
@@ -31,6 +36,9 @@ public partial class TimerView : UserControl
         _playAlarm = playAlarm;
         InitializeComponent();
         Limits = DateLimits.Around(_timeProvider.GetLocalNow().Date);
+        dpStartDate.UseSystemDateFormat();
+        dpStartDate.OnSelectionChanged(Start_Changed);
+        tpStartTime.OnSelectionChanged(StartTime_Changed);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += Timer_Tick;
@@ -54,8 +62,7 @@ public partial class TimerView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void StartDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Start_Changed();
-    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e)
+    private void StartTime_Changed()
     {
         if (!_updatingStart && _startFollowsClock)
             ShowCurrentDate();
@@ -66,7 +73,7 @@ public partial class TimerView : UserControl
     private void ShowCurrentDate()
     {
         _updatingStart = true;
-        dpStartDate.SelectedDate = new DateTimeOffset(_timeProvider.GetLocalNow().Date);
+        dpStartDate.SelectedDate = _timeProvider.GetLocalNow().Date;
         _updatingStart = false;
     }
 
@@ -90,7 +97,7 @@ public partial class TimerView : UserControl
         var now = DateTimeCalculator.TruncateToMinute(_timeProvider.GetLocalNow().DateTime);
 
         _updatingStart = true;
-        dpStartDate.SelectedDate = new DateTimeOffset(now.Date);
+        dpStartDate.SelectedDate = now.Date;
         tpStartTime.SelectedTime = now.TimeOfDay;
         _updatingStart = false;
     }
@@ -122,8 +129,10 @@ public partial class TimerView : UserControl
             return;
 
         _timerEndUtc = endUtc.Value;
-        _timer.Start();
         _startFollowsClock = true;
+        ShowTimerState(operates: true);
+        _timer.Start();
+        Timer_Tick(this, EventArgs.Empty);
     }
 
     private DateTime ToUtc(DateTime localTime)
@@ -134,8 +143,16 @@ public partial class TimerView : UserControl
         _timer.Stop();
         _alarm?.Cancel();
         _alarm = null;
-        btnStart.Content = "Start";
+        ShowTimerState(operates: false);
         UpdateStart();
+    }
+
+    private void ShowTimerState(bool operates)
+    {
+        lblCountdown.IsVisible = operates;
+        btnStart.Bind(ContentProperty, btnStart.GetResourceObservable(operates ? StopText : StartText));
+        btnStart.Classes.Set("Primary", !operates);
+        btnStart.Classes.Set("Danger", operates);
     }
 
     private void Timer_Tick(object? sender, EventArgs e)
@@ -145,12 +162,12 @@ public partial class TimerView : UserControl
         if (Countdown.IsExpired(timeLeft))
         {
             _timer.Stop();
-            btnStart.Content = "Stop";
+            lblCountdown.Text = Countdown.Format(TimeSpan.Zero);
             _ = RunAlarmAsync();
             return;
         }
 
-        btnStart.Content = Countdown.Format(timeLeft);
+        lblCountdown.Text = Countdown.Format(timeLeft);
     }
 
     private async Task RunAlarmAsync()
