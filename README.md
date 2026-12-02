@@ -93,11 +93,13 @@ Use only `dotnet publish` to publish the app. The project applies its publish se
 
 The publish removes unused code from the app. The theme of Ursa contains two control templates that this removal can break, and the publish ignores this warning (IL2104). TimeCalc does not use these controls ([ADR-5c16](docs/adr/ADR-5c16-the-trimmed-publish-ignores-il2104.md)).
 
-| System | Tests before the first CI run |
-| --- | --- |
-| Linux | All tests passed. The published app operated for 5 seconds on a virtual screen. |
-| Windows | The publish on Linux was successful. Nobody ran the tests or started the app. |
-| macOS | Nobody ran the tests, published the app or started it. |
+| System | Tests in the CI | Published app |
+| --- | --- | --- |
+| Linux | All tests pass. | The CI publishes the app and starts it for 5 seconds on a virtual screen. |
+| Windows | All tests pass. | The CI publishes the app. Nobody started it. |
+| macOS | All tests pass. | Nobody published or started the app. |
+
+No test plays the real alarm sound. Nobody tested the alarm sound on Windows or macOS.
 
 ## Structure
 
