@@ -206,8 +206,7 @@ public class TimeCalcViewTests(HeadlessFixture fixture)
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             var view = new TimeCalcView();
-            view.dpEndDate.MinYear = new DateTimeOffset(new DateTime(2000, 1, 1));
-            view.dpEndDate.MaxYear = new DateTimeOffset(new DateTime(2099, 12, 31));
+            view.Limits = (new DateTime(2000, 1, 1), new DateTime(2099, 12, 31, 23, 59, 0));
             var window = new Window { Content = view };
 
             try

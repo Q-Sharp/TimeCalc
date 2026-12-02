@@ -17,6 +17,8 @@ public partial class TimerView : UserControl
     private DateTime _timerEndUtc;
     private CancellationTokenSource? _alarm;
 
+    internal (DateTime Min, DateTime Max) Limits { get; set; }
+
     internal bool IsRunning => _timer.IsEnabled || _alarm is not null;
 
     public TimerView() : this(TimeProvider.System, AlertSound.PlayAsync)
@@ -28,6 +30,7 @@ public partial class TimerView : UserControl
         _timeProvider = timeProvider;
         _playAlarm = playAlarm;
         InitializeComponent();
+        Limits = DateLimits.Around(_timeProvider.GetLocalNow().Date);
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += Timer_Tick;
@@ -109,7 +112,7 @@ public partial class TimerView : UserControl
             : ToUtc(DateTimeCalculator.Compose(
                 dpStartDate.SelectedDate?.Date, tpStartTime.SelectedTime, _timeProvider.GetLocalNow().Date));
 
-        var (min, max) = dpStartDate.GetLimits();
+        var (min, max) = Limits;
         var endUtc = DateTimeCalculator.AddDuration(
             startUtc, tbHours.Text, tbMinutes.Text, ToUtc(min), ToUtc(max));
 
