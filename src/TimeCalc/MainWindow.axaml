@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:TimeCalc.Views"
+        x:Class="TimeCalc.MainWindow"
+        Title="TimeCalc"
+        Icon="/Assets/TimeCalc.ico"
+        SizeToContent="WidthAndHeight"
+        CanResize="False">
+    <Grid Margin="20,12,20,20">
+        <TabControl>
+            <TabItem x:Name="tabCalc" Header="{DynamicResource Text.Calc}">
+                <views:TimeCalcView />
+            </TabItem>
+            <TabItem x:Name="tabTimer" Header="{DynamicResource Text.Timer}">
+                <views:TimerView />
+            </TabItem>
+        </TabControl>
+        <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,1,0,0"
+                    HorizontalAlignment="Right" VerticalAlignment="Top">
+            <RadioButton x:Name="rbGerman" GroupName="language" Content="DE"
+                         Theme="{DynamicResource ButtonRadioButton}" Height="24" MinWidth="0" Padding="8,0"
+                         FontSize="12" Background="Transparent" IsCheckedChanged="Language_Changed" />
+            <RadioButton x:Name="rbEnglish" GroupName="language" Content="EN"
+                         Theme="{DynamicResource ButtonRadioButton}" Height="24" MinWidth="0" Padding="8,0"
+                         FontSize="12" Background="Transparent" IsCheckedChanged="Language_Changed" />
+            <Button x:Name="btnTheme" Theme="{DynamicResource BorderlessButton}" Height="24" Width="28"
+                    Padding="0" Margin="6,0,0,0" Click="Theme_Click"
+                    ToolTip.Tip="{DynamicResource Text.Theme}"
+                    AutomationProperties.Name="{DynamicResource Text.Theme}">
+                <PathIcon x:Name="iconTheme" Width="14" Height="14" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>

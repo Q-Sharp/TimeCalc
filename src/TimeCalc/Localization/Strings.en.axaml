@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" x:Class="TimeCalc.Localization.EnglishTexts"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Text.Calc">Calc</x:String>
+    <x:String x:Key="Text.Timer">Timer</x:String>
+    <x:String x:Key="Text.Start">Start</x:String>
+    <x:String x:Key="Text.Stop">Stop</x:String>
+    <x:String x:Key="Text.Duration">Duration</x:String>
+    <x:String x:Key="Text.End">End</x:String>
+    <x:String x:Key="Text.Hours">h</x:String>
+    <x:String x:Key="Text.Minutes">min</x:String>
+    <x:String x:Key="Text.InvalidDuration">Invalid duration</x:String>
+    <x:String x:Key="Text.Theme">Light or dark theme</x:String>
+</ResourceDictionary>
