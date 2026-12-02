@@ -78,8 +78,8 @@ public class TimerViewTests(HeadlessFixture fixture)
             TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(9, 50, 0));
             await timer.StartThirtyMinutes();
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 21, 0);
-            await timer.WaitUntil(() => timer.View.btnStart.Content is "Stop");
-            var buttonDuringAlarm = timer.View.btnStart.Content as string;
+            await timer.WaitUntil(() => timer.ButtonText == "Stop");
+            var buttonDuringAlarm = timer.ButtonText;
             timer.ClickStartButton();
             return (buttonDuringAlarm, await StartAgainAtThreeOClock(timer));
         });
@@ -122,8 +122,8 @@ public class TimerViewTests(HeadlessFixture fixture)
         {
             await timer.StartThirtyMinutes();
             timer.Clock.Now = new DateTime(2026, 12, 1, 10, 31, 0);
-            await timer.WaitUntil(() => timer.View.btnStart.Content is "Stop");
-            var buttonDuringAlarm = timer.View.btnStart.Content as string;
+            await timer.WaitUntil(() => timer.ButtonText == "Stop");
+            var buttonDuringAlarm = timer.ButtonText;
             TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(14, 0, 0));
             timer.ClickStartButton();
             return (buttonDuringAlarm, timer.ReadStart(), await timer.StartThirtyMinutes());
@@ -145,6 +145,25 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal((new DateTime(2026, 12, 2, 1, 0, 0), "01:25:00"), result);
+    }
+
+    [Fact]
+    public async Task Invalid_duration_keeps_the_selected_start()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(14, 0, 0));
+            TimerDriver.Act(() => timer.View.tbHours.Text = "5x");
+            timer.ClickStartButton();
+            timer.Clock.Now = new DateTime(2026, 12, 1, 10, 5, 0);
+            await timer.WaitForPossibleUpdates();
+            var afterFailedStart = (timer.ReadStart(), timer.View.IsRunning);
+
+            TimerDriver.Act(() => timer.View.tbHours.Text = "");
+            return (afterFailedStart, await timer.StartThirtyMinutes());
+        });
+
+        Assert.Equal(((new DateTime(2026, 12, 1, 14, 0, 0), false), "04:25:00"), result);
     }
 
     [Fact]
