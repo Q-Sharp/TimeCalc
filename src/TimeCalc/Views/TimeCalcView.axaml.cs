@@ -1,5 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
+using DatePicker = Ursa.Controls.DatePicker;
+using TimePicker = Ursa.Controls.TimePicker;
 
 namespace TimeCalc.Views;
 
@@ -15,15 +17,16 @@ public partial class TimeCalcView : UserControl
     {
         InitializeComponent();
         Limits = DateLimits.Around(DateTime.Today);
+        dpStartDate.UseSystemDateFormat();
+        dpEndDate.UseSystemDateFormat();
+        dpStartDate.OnSelectionChanged(Picker_Changed);
+        tpStartTime.OnSelectionChanged(Picker_Changed);
+        dpEndDate.OnSelectionChanged(Picker_Changed);
+        tpEndTime.OnSelectionChanged(Picker_Changed);
         _start = DateTimeCalculator.TruncateToMinute(DateTime.Now);
         SetPickers(dpStartDate, tpStartTime, _start);
         SetPickers(dpEndDate, tpEndTime, _start);
     }
-
-    private void StartDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void StartTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void EndDate_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e) => Picker_Changed();
-    private void EndTime_Changed(object? sender, TimePickerSelectedValueChangedEventArgs e) => Picker_Changed();
 
     private void Picker_Changed()
     {
@@ -62,7 +65,7 @@ public partial class TimeCalcView : UserControl
     private void SetPickers(DatePicker datePicker, TimePicker timePicker, DateTime value)
     {
         _ignorePickerEvents = true;
-        datePicker.SelectedDate = new DateTimeOffset(value.Date);
+        datePicker.SelectedDate = value.Date;
         timePicker.SelectedTime = value.TimeOfDay;
         _ignorePickerEvents = false;
     }
