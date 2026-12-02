@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using TimeCalc.Localization;
+using TimeCalc.Settings;
 using TimeCalc.Views;
 using Xunit;
 
@@ -235,6 +238,27 @@ public class TimerViewTests(HeadlessFixture fixture)
         });
 
         Assert.Equal((("00:30:00", "Stop", true), ("00:00:00", "Stop")), result);
+    }
+
+    [Fact]
+    public async Task Language_change_during_a_countdown_changes_the_button_text()
+    {
+        var result = await RunInView(TenOClock, async timer =>
+        {
+            var countdown = await timer.StartThirtyMinutes();
+
+            try
+            {
+                TimerDriver.Act(() => UiTexts.Apply(Application.Current!, UiLanguage.German));
+                return (countdown, timer.ButtonText, timer.CountdownText);
+            }
+            finally
+            {
+                TimerDriver.Act(() => UiTexts.Apply(Application.Current!, UiLanguage.English));
+            }
+        });
+
+        Assert.Equal(("00:30:00", "Stopp", "00:30:00"), result);
     }
 
     [Fact]
