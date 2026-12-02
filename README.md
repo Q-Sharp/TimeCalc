@@ -137,8 +137,8 @@ The CI does not upload files. Dependabot checks the NuGet packages and the GitHu
 
 ## Licence
 
-Copyright (c) 2026 Q-Sharp
+Copyright (c) 2022–2026 Q-Sharp
 
-The licence of TimeCalc is the GNU Affero General Public License, version 3 only (SPDX: `AGPL-3.0-only`). [LICENSE](LICENSE) contains the full text with all the conditions. It also states that there is no warranty.
+The licence of TimeCalc is the MIT licence (SPDX: `MIT`). [LICENSE](LICENSE) contains the full text with all the conditions. It also states that there is no warranty.
 
-The NuGet packages have their own licences. This repository contains no compiled versions of the app. Before you distribute a compiled version, check the licences and the necessary notices of all the packages. This includes the native libraries, for example SkiaSharp.
+A published app also contains NuGet packages and native libraries with their own licences. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them. If you distribute a published app, include this file and the folder `third-party-licenses` with it.

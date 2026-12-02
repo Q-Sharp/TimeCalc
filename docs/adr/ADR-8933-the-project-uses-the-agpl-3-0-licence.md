@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: superseded by ADR-b235
 created: 2026-12-01T21:48Z
 summary: "The source code of the project uses the AGPL-3.0 licence and not MIT."
 ---
