@@ -133,6 +133,21 @@ public class TimerViewTests(HeadlessFixture fixture)
     }
 
     [Fact]
+    public async Task Time_selected_after_midnight_during_a_countdown_uses_the_current_date()
+    {
+        var result = await RunInView(new DateTime(2026, 12, 1, 23, 50, 0), async timer =>
+        {
+            await timer.StartThirtyMinutes();
+            timer.Clock.Now = new DateTime(2026, 12, 2, 0, 5, 0);
+            TimerDriver.Act(() => timer.View.tpStartTime.SelectedTime = new TimeSpan(1, 0, 0));
+            timer.ClickStartButton();
+            return (timer.ReadStart(), await timer.StartThirtyMinutes());
+        });
+
+        Assert.Equal((new DateTime(2026, 12, 2, 1, 0, 0), "01:25:00"), result);
+    }
+
+    [Fact]
     public async Task Start_field_stops_following_when_only_the_date_changes()
     {
         var start = await RunInView(TenOClock, async timer =>
