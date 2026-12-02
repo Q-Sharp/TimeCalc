@@ -9,9 +9,12 @@ public partial class TimeCalcView : UserControl
     private DateTime _start;
     private (string? Hours, string? Minutes) _handledDuration;
 
+    internal (DateTime Min, DateTime Max) Limits { get; set; }
+
     public TimeCalcView()
     {
         InitializeComponent();
+        Limits = DateLimits.Around(DateTime.Today);
         _start = DateTimeCalculator.TruncateToMinute(DateTime.Now);
         SetPickers(dpStartDate, tpStartTime, _start);
         SetPickers(dpEndDate, tpEndTime, _start);
@@ -47,7 +50,7 @@ public partial class TimeCalcView : UserControl
 
         _handledDuration = duration;
 
-        var (min, max) = dpEndDate.GetLimits();
+        var (min, max) = Limits;
         var end = DateTimeCalculator.AddDuration(_start, tbHours.Text, tbMinutes.Text, min, max);
 
         lblDurationError.IsVisible = end is null;
