@@ -37,4 +37,8 @@ comes from the authors of `Semi.Avalonia`, and its theme `Ursa.Themes.Semi` has 
   `SelectedTime`.
 - Bad, because the Ursa pickers have no minimum or maximum date. Version 2.3.1 also ignores `BlackoutDateRule` in its
   calendar. Thus, the app keeps its own date range, and the calendar can show dates outside this range.
+- Bad, because Ursa 2.3.1 stops the app when a user types a date near year 1 or 9999. Thus, TimeCalc must reject each
+  typed date outside its range before Ursa uses the date.
+- Bad, because Ursa shows the text of an exception below a field with invalid text. Thus, TimeCalc shows the last valid
+  value again and deletes this error.
 - Bad, because the theme of Ursa produces a trim warning. ADR-5c16 describes it.
